@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lernkarten">
+<title>Mayas Lernkarten</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#ffffff; --surface2:#f0ede6; --text:#1f2328; --muted:#6b6f76; --line:#e4e0d6;
+  --accent:#4f5bd5; --accent-ink:#fff;
+  --again:#e5484d; --hard:#e8890c; --good:#2f9e44; --easy:#1c7ed6;
+  --new:#1c7ed6; --lrn:#e5484d; --due:#2f9e44;
+  --l0:#bfc3ca; --l1:#f59f00; --l2:#94c11f; --l3:#2f9e44; --l4:#1c7ed6; --l5:#7048e8;
+  --h0:#ebe8e1; --h1:#c3e6cb; --h2:#8fd19e; --h3:#4fb36a; --h4:#2b8a3e;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.06);
+  --r:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16171a; --surface:#202227; --surface2:#2a2d33; --text:#ecedef; --muted:#9a9ea6; --line:#33363d;
+    --accent:#8b95ff; --accent-ink:#11131a;
+    --h0:#2a2d33; --h1:#1f4d2b; --h2:#2b7a3f; --h3:#3fa55a; --h4:#69d38a;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16171a; --surface:#202227; --surface2:#2a2d33; --text:#ecedef; --muted:#9a9ea6; --line:#33363d;
+  --accent:#8b95ff; --accent-ink:#11131a;
+  --h0:#2a2d33; --h1:#1f4d2b; --h2:#2b7a3f; --h3:#3fa55a; --h4:#69d38a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:880px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:28px;margin:0;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.top h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:20px;display:grid;place-items:center;flex:none}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.danger{color:var(--again)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.big{min-height:60px;font-size:19px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spacer{flex:1}
+
+/* Player */
+.player{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.lvl-badge{width:68px;height:68px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:26px;line-height:1}
+.lvl-badge small{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;opacity:.85;text-align:center}
+.xpbar{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:8px 0 6px}
+.xpbar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{background:var(--surface2);border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600}
+
+/* Decks */
+.deck{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);margin-bottom:10px;box-shadow:var(--shadow)}
+.deck .name{font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck .info{flex:1;min-width:0}
+.counts{display:flex;gap:10px;font-weight:700;font-variant-numeric:tabular-nums}
+.c-new{color:var(--new)} .c-lrn{color:var(--lrn)} .c-due{color:var(--due)}
+.counts span.zero{color:var(--muted);opacity:.5}
+.mbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--surface2);margin-top:8px}
+.mbar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.empty{text-align:center;padding:36px 18px}
+.empty .big{font-size:52px}
+
+/* Study */
+.study{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.study-top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+.study-top .counts{flex:1;justify-content:center;font-size:18px}
+.study-top .counts span{padding:2px 6px;border-radius:6px}
+.study-top .counts span.cur{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.stage{flex:1;overflow:auto;padding:8px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left));display:flex}
+.card{margin:auto;width:100%;max-width:760px;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:36px 28px;text-align:center;min-height:260px;display:flex;flex-direction:column;justify-content:center;position:relative}
+.card .tag{position:absolute;top:12px;left:14px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--muted)}
+.card .q{font-size:30px;line-height:1.3;word-wrap:break-word}
+.card .a{font-size:26px;line-height:1.35;word-wrap:break-word}
+.card hr{border:0;border-top:1px dashed var(--line);margin:24px 0;width:100%}
+.answer-bar{padding:10px max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:820px;width:100%;margin:0 auto}
+.rate{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.rate button{border:0;border-radius:14px;min-height:72px;color:#fff;font-weight:700;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.rate button small{font-weight:600;opacity:.9;font-size:13px}
+.r1{background:var(--again)} .r2{background:var(--hard)} .r3{background:var(--good)} .r4{background:var(--easy)}
+.done{margin:auto;text-align:center;max-width:520px}
+.done .big{font-size:64px}
+
+/* Lists */
+.search{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 14px;margin-bottom:12px}
+.item{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0}
+.item .t{flex:1;min-width:0}
+.item .t div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .meta{font-size:13px;color:var(--muted);text-align:right;flex:none}
+
+/* Stats */
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
+.heat i{aspect-ratio:1;border-radius:3px;background:var(--h0);display:block}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
+.bars b{display:block;width:100%;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--surface2);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:24px}
+
+/* Forms / dialog */
+label.f{display:block;margin-bottom:14px}
+label.f>span{display:block;font-weight:600;margin-bottom:6px}
+.inp{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:10px 12px}
+textarea.inp{min-height:90px;resize:vertical}
+.check{display:flex;gap:10px;align-items:center;margin-bottom:12px;min-height:36px}
+.check input{width:22px;height:22px}
+dialog{border:0;border-radius:20px;padding:22px;background:var(--surface);color:var(--text);width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 48px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.prev{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 16px}
+.prev td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100vw - 32px);z-index:10;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.note{background:var(--surface2);border-radius:12px;padding:12px 14px;font-size:15px;margin-bottom:16px}
+input[type=range]{width:100%}
+/* Bilder */
+.card img.cimg{display:block;max-width:100%;max-height:58vh;margin:10px auto;border-radius:10px;border:1px solid var(--line);background:#fff;object-fit:contain;cursor:zoom-in}
+.missing{display:inline-block;margin:8px auto;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;font-size:15px;color:var(--muted)}
+#zoom{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0;background:rgba(0,0,0,.92);box-shadow:none;overflow:auto}
+#zoom::backdrop{background:rgba(0,0,0,.92)}
+#zoom .zwrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:calc(56px + env(safe-area-inset-top)) 8px 16px}
+#zoom img{max-width:100%;max-height:calc(100dvh - 80px);background:#fff;border-radius:6px;cursor:zoom-in}
+#zoom.big img{max-width:none;max-height:none;width:220%;cursor:zoom-out}
+#zoom.big .zwrap{display:block}
+#zoom .zclose{position:fixed;top:calc(10px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;z-index:2}
+.imgstat{font-size:14px;margin:-6px 0 14px}
+.imgstat.warn{color:var(--hard)}
+.imgtools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 10px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.thumbs:empty{display:none}
+.thumb{position:relative;width:96px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .missing{margin:0;padding:4px;font-size:11px;border:0;width:100%;height:100%}
+.thumb button{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:1}
+@media (max-width:520px){
+  .card .q{font-size:24px} .card .a{font-size:21px}
+  .rate{gap:6px} .rate button{font-size:15px;min-height:64px}
+  .card{padding:30px 18px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<dialog id="zoom"><button class="zclose" data-a="zoomClose" aria-label="Schließen">✕</button><div class="zwrap"><img alt="" data-a="zoomToggle"></div></dialog>
+<input type="file" id="csvFile" multiple accept=".csv,.txt,.tsv,.zip,text/csv,text/plain,text/tab-separated-values,application/zip,image/*" hidden>
+<input type="file" id="imgFile" accept="image/*" multiple hidden>
+<input type="file" id="jsonFile" accept=".json,application/json" hidden>
+<script>
+'use strict';
+/* =========================================================
+   Konstanten & Speicher
+   ========================================================= */
+const DAY = 86400000, MIN = 60000;
+const KEY = 'mayas-lernkarten-v1';
+// FSRS-5 Standardgewichte (Free Spaced Repetition Scheduler, wie in Anki ≥ 23.10)
+const W = [0.40255,1.18385,3.173,15.69105,7.1949,0.5345,1.4604,0.0046,1.54575,0.1192,1.01925,1.9395,0.11,0.29605,2.2698,0.2315,2.9898,0.51655,0.6621];
+const DECAY = -0.5, FACTOR = 19/81;
+const LEVELS = [
+  {n:'Neu', c:'var(--l0)'}, {n:'Am Lernen', c:'var(--l1)'}, {n:'Frisch', c:'var(--l2)'},
+  {n:'Sicher', c:'var(--l3)'}, {n:'Gefestigt', c:'var(--l4)'}, {n:'Gemeistert', c:'var(--l5)'}
+];
+const TITLES = ['Keimling 🌱','Sprössling 🌿','Knospe 🌷','Blüte 🌸','Bäumchen 🌳','Wald 🌲','Hügel ⛰️','Gipfel 🏔️','Stern ⭐','Komet ☄️','Galaxie 🌌','Universum 🪐'];
+
+const defaults = () => ({
+  version:1, decks:{}, cards:{}, days:{}, xp:0, seq:0, lastBackup:0,
+  settings:{retention:0.9, newPerDay:20, reviewsPerDay:200, learnSteps:[1,10], relearnSteps:[10], maxIvl:36500, rollover:4, learnAhead:20, theme:'auto'}
+});
+let S;
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ const d = JSON.parse(raw); S = Object.assign(defaults(), d); S.settings = Object.assign(defaults().settings, d.settings||{}); return; }
+  }catch(e){}
+  S = defaults();
+}
+let saveWarned = false;
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){ if(!saveWarned){ saveWarned = true; toast('⚠️ Speichern fehlgeschlagen – bitte Backup exportieren!'); } }
+}
+
+/* =========================================================
+   Helfer
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const app = $('#app'), dlg = $('#dlg');
+const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
+const pad = n => String(n).padStart(2,'0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+// Erlaubte einfache Formatierung (wie in Anki-Feldern): <b> <i> <u> <sub> <sup> <strong> <em>
+const fmtPlain = s => esc(s).replace(/&lt;(\/?)(b|i|u|sub|sup|strong|em)&gt;/gi, '<$1$2>')
+  .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+// Bilder im Anki-Format: <img src="datei.png">
+const IMG_RE = /<img\b[^>]*?\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi;
+function mediaName(src){ let n = String(src).split(/[\/\\]/).pop(); try{ n = decodeURIComponent(n); }catch(e){} return n.split('?')[0].trim(); }
+function imgRefs(s){ return [...String(s ?? '').matchAll(IMG_RE)].map(m => mediaName(m[1] ?? m[2] ?? m[3])); }
+function fmtText(s){
+  s = String(s ?? ''); let out = '', last = 0;
+  for(const m of s.matchAll(IMG_RE)){
+    out += fmtPlain(s.slice(last, m.index));
+    const n = mediaName(m[1] ?? m[2] ?? m[3]), u = mediaFind(n);
+    out += u ? `<img class="cimg" src="${u}" alt="${esc(n)}" data-a="zoom">` : `<div class="missing">🖼️ Bild fehlt: ${esc(n)}</div>`;
+    last = m.index + m[0].length;
+  }
+  return out + fmtPlain(s.slice(last));
+}
+const plainText = s => String(s ?? '').replace(IMG_RE, '🖼️ ').replace(/<[^>]+>/g, '');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const hash = s => { let h = 2166136261; for(const ch of String(s)){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const fmtDate = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+// Lerntag wechselt (wie bei Anki) erst um 4 Uhr morgens
+const dayKey = ts => fmtDate(new Date(ts - S.settings.rollover*3600000));
+const keyToDate = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d, 12); };
+const addDays = (k,n) => { const d = keyToDate(k); d.setDate(d.getDate()+n); return fmtDate(d); };
+const daysBetween = (a,b) => Math.round((Date.UTC(...b.split('-').map((x,i)=>i===1?x-1:+x)) - Date.UTC(...a.split('-').map((x,i)=>i===1?x-1:+x)))/DAY);
+const deckCards = id => Object.values(S.cards).filter(c => c.deck === id);
+let toastT;
+function toast(msg, ms=2600){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), ms); }
+
+/* =========================================================
+   Bildspeicher (IndexedDB – localStorage wäre zu klein)
+   ========================================================= */
+const mediaURL = new Map(), mediaSize = new Map();
+const dbReady = new Promise((res, rej) => {
+  try{ const r = indexedDB.open('mayas-lernkarten-media', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('m');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
+  catch(e){ rej(e); }
+});
+async function tx(mode, fn){
+  const db = await dbReady;
+  return new Promise((res, rej) => { const t = db.transaction('m', mode), r = fn(t.objectStore('m'));
+    t.oncomplete = () => res(r?.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+}
+const IMG_TYPES = {png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp', svg:'image/svg+xml', bmp:'image/bmp', heic:'image/heic'};
+const extOf = n => (n.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
+function mediaFind(n){
+  if(mediaURL.has(n)) return mediaURL.get(n);
+  const l = n.toLowerCase(); for(const [k,u] of mediaURL) if(k.toLowerCase() === l) return u;
+  return null;
+}
+function mediaSet(name, v){
+  const old = mediaURL.get(name); if(old) URL.revokeObjectURL(old);
+  mediaURL.set(name, URL.createObjectURL(new Blob([v.b], {type: v.t}))); mediaSize.set(name, v.b.byteLength);
+}
+async function mediaAll(){ const keys = await tx('readonly', s => s.getAllKeys()), vals = await tx('readonly', s => s.getAll()); return keys.map((k,i) => [k, vals[i]]); }
+async function mediaInit(){ try{ for(const [k,v] of await mediaAll()) mediaSet(k, v); }catch(e){ console.warn('Bildspeicher nicht verfügbar', e); } }
+async function mediaPutMany(list){ // list: [{name, blob}]
+  const vals = await Promise.all(list.map(async f => ({name: f.name, v: {t: IMG_TYPES[extOf(f.name)] || f.blob.type || 'image/png', b: await f.blob.arrayBuffer()}})));
+  await tx('readwrite', s => { for(const x of vals) s.put(x.v, x.name); });
+  for(const x of vals) mediaSet(x.name, x.v);
+}
+async function mediaDel(names){
+  await tx('readwrite', s => { for(const n of names) s.delete(n); });
+  for(const n of names){ URL.revokeObjectURL(mediaURL.get(n)); mediaURL.delete(n); mediaSize.delete(n); }
+}
+function unusedMedia(){
+  const used = new Set(); for(const c of Object.values(S.cards)) for(const n of [...imgRefs(c.front), ...imgRefs(c.back)]) used.add(n.toLowerCase());
+  return [...mediaURL.keys()].filter(k => !used.has(k.toLowerCase()));
+}
+const fmtMB = b => num(b/1048576) + ' MB';
+async function mediaClear(){ await tx('readwrite', s => { s.clear(); }); for(const u of mediaURL.values()) URL.revokeObjectURL(u); mediaURL.clear(); mediaSize.clear(); }
+function b64(ab){ const u = new Uint8Array(ab); let s = ''; for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(str){ const s = atob(str), u = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+
+// Minimaler ZIP-Leser (ohne Bibliothek, nutzt DecompressionStream)
+async function unzip(file){
+  const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer);
+  let e = buf.length - 22; while(e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if(e < 0) throw new Error('Keine gültige ZIP-Datei');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const out = [];
+  for(let i = 0; i < n && dv.getUint32(p, true) === 0x02014b50; i++){
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const path = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    const name = path.split('/').pop();
+    if(!name || path.includes('__MACOSX/') || name.startsWith('.')) continue;
+    const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = buf.slice(start, start + csize);
+    let blob;
+    if(method === 0) blob = new Blob([data]);
+    else if(method === 8) blob = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    else continue;
+    out.push({name, blob});
+  }
+  return out;
+}
+
+/* =========================================================
+   FSRS – Gedächtnismodell
+   S = Stabilität (Tage, bis Abrufwahrscheinlichkeit auf 90 % fällt)
+   D = Schwierigkeit (1–10), R = Abrufwahrscheinlichkeit
+   ========================================================= */
+const retr = (t,s) => Math.pow(1 + FACTOR*t/s, DECAY);
+const ivlFor = s => clamp(Math.round(s/FACTOR*(Math.pow(S.settings.retention, 1/DECAY) - 1)), 1, S.settings.maxIvl);
+const initS = g => Math.max(W[g-1], 0.1);
+const initD = g => clamp(W[4] - Math.exp(W[5]*(g-1)) + 1, 1, 10);
+function nextD(d,g){ const dp = d + (-W[6]*(g-3))*(10-d)/9; return clamp(W[7]*initD(4) + (1-W[7])*dp, 1, 10); }
+function recallS(d,s,r,g){ const hard = g===2 ? W[15] : 1, easy = g===4 ? W[16] : 1;
+  return s*(1 + Math.exp(W[8])*(11-d)*Math.pow(s,-W[9])*(Math.exp(W[10]*(1-r))-1)*hard*easy); }
+const forgetS = (d,s,r) => Math.min(s, W[11]*Math.pow(d,-W[12])*(Math.pow(s+1,W[13])-1)*Math.exp(W[14]*(1-r)));
+const shortS = (s,g) => s*Math.exp(W[17]*(g-3+W[18]));
+function fuzz(ivl, seed){ if(ivl < 3) return ivl; const f = Math.max(1, Math.round(ivl*0.05)); return ivl + (hash(seed) % (2*f+1)) - f; }
+
+function learnStep(n, g, steps, step, stateName, now){
+  const grad = () => { n.state = 'review'; n.step = 0; n.ivl = ivlFor(n.s); };
+  if(!steps.length || g === 4) return grad();
+  if(g === 1){ n.state = stateName; n.step = 0; n.due = now + steps[0]*MIN; return; }
+  if(g === 2){ n.state = stateName; n.step = step;
+    const m = step === 0 ? (steps.length > 1 ? (steps[0]+steps[1])/2 : steps[0]*1.5) : steps[step];
+    n.due = now + m*MIN; return; }
+  if(step + 1 >= steps.length) return grad();
+  n.state = stateName; n.step = step + 1; n.due = now + steps[step+1]*MIN;
+}
+
+// Berechnet für alle 4 Bewertungen den Folgezustand der Karte (ohne zu speichern)
+function preview(c, now){
+  const st = S.settings, out = {};
+  const elapsed = c.last ? Math.max(0, (now - c.last)/DAY) : 0;
+  for(let g = 1; g <= 4; g++){
+    const n = {...c, reps: c.reps + 1, last: now, ivl: 0};
+    if(c.state === 'new'){
+      n.s = initS(g); n.d = initD(g);
+      learnStep(n, g, st.learnSteps, 0, 'learning', now);
+    } else if(c.state === 'learning' || c.state === 'relearning'){
+      if(elapsed >= 1){ const r = retr(elapsed, c.s); n.s = g === 1 ? forgetS(c.d, c.s, r) : recallS(c.d, c.s, r, g); }
+      else n.s = shortS(c.s, g);
+      n.d = nextD(c.d, g);
+      learnStep(n, g, c.state === 'learning' ? st.learnSteps : st.relearnSteps, c.step || 0, c.state, now);
+    } else {
+      const r = retr(elapsed, c.s);
+      n.d = nextD(c.d, g);
+      if(g === 1){
+        n.s = forgetS(c.d, c.s, r); n.lapses = (c.lapses||0) + 1;
+        if(st.relearnSteps.length){ n.state = 'relearning'; n.step = 0; n.due = now + st.relearnSteps[0]*MIN; }
+        else { n.state = 'review'; n.ivl = ivlFor(n.s); }
+      } else { n.s = recallS(c.d, c.s, r, g); n.state = 'review'; n.ivl = ivlFor(n.s); }
+    }
+    out[g] = n;
+  }
+  const rv = g => out[g].state === 'review';
+  for(let g = 1; g <= 4; g++) if(rv(g)) out[g].ivl = fuzz(out[g].ivl, c.id + ':' + c.reps + ':' + g);
+  // Reihenfolge garantieren: Schwer ≤ Gut < Einfach
+  if(rv(2) && rv(3)){ out[2].ivl = Math.min(out[2].ivl, out[3].ivl); out[3].ivl = Math.max(out[3].ivl, out[2].ivl + 1); }
+  if(rv(3) && rv(4)) out[4].ivl = Math.max(out[4].ivl, out[3].ivl + 1);
+  for(let g = 1; g <= 4; g++) if(rv(g)){ out[g].ivl = clamp(out[g].ivl, 1, st.maxIvl); out[g].due = now + out[g].ivl*DAY; }
+  return out;
+}
+
+// Wissens-Level einer Karte (0–5), abgeleitet aus der Gedächtnisstabilität
+function cardLevel(c){
+  if(c.state === 'new') return 0;
+  if(c.state !== 'review') return 1;
+  return c.s < 7 ? 2 : c.s < 21 ? 3 : c.s < 90 ? 4 : 5;
+}
+
+/* =========================================================
+   Spieler-Level, XP, Serie
+   ========================================================= */
+function playerLevel(xp){ let L = 1, need = 100; while(xp >= need){ xp -= need; L++; need = 60 + 40*L; } return {L, cur: xp, need, title: TITLES[Math.min(L-1, TITLES.length-1)]}; }
+function calcStreak(){
+  let k = dayKey(Date.now()), n = 0;
+  if(!(S.days[k]?.rev > 0)) k = addDays(k, -1);
+  while(S.days[k]?.rev > 0){ n++; k = addDays(k, -1); }
+  return n;
+}
+const dayObj = k => S.days[k] ??= {rev:0, nw:0, ok:0, rr:0, rok:0, xp:0, secs:0, deck:{}};
+
+/* =========================================================
+   Warteschlange & Limits
+   ========================================================= */
+function newLeft(d, today){ const dk = S.decks[d]; const extra = dk?.extraDay === today ? dk.extraNew : 0;
+  return Math.max(0, S.settings.newPerDay + extra - (S.days[today]?.deck?.[d]?.n || 0)); }
+function revLeft(d, today){ return Math.max(0, S.settings.reviewsPerDay - (S.days[today]?.deck?.[d]?.r || 0)); }
+
+function counts(deckIds, now = Date.now()){
+  const today = dayKey(now), per = {};
+  for(const id of deckIds) per[id] = {n:0, l:0, r:0};
+  for(const c of Object.values(S.cards)){
+    const p = per[c.deck]; if(!p) continue;
+    if(c.state === 'new') p.n++;
+    else if(c.state === 'review'){ if(dayKey(c.due) <= today) p.r++; }
+    else if(dayKey(c.due) <= today) p.l++;
+  }
+  let n = 0, l = 0, r = 0;
+  for(const id of deckIds){ n += Math.min(per[id].n, newLeft(id, today)); l += per[id].l; r += Math.min(per[id].r, revLeft(id, today)); }
+  return {n, l, r, total: n + l + r};
+}
+
+function getNext(deckIds, now){
+  const today = dayKey(now), set = new Set(deckIds);
+  const lrnNow = [], lrnLater = [], revs = {}, news = {};
+  for(const c of Object.values(S.cards)){
+    if(!set.has(c.deck)) continue;
+    if(c.state === 'new') (news[c.deck] ??= []).push(c);
+    else if(c.state === 'review'){ if(dayKey(c.due) <= today) (revs[c.deck] ??= []).push(c); }
+    else if(c.due <= now) lrnNow.push(c);
+    else if(dayKey(c.due) <= today) lrnLater.push(c);
+  }
+  if(lrnNow.length) return {card: lrnNow.sort((a,b) => a.due - b.due)[0]};
+  const R = [], N = [];
+  for(const d of deckIds){
+    // Wiederholungen: die am meisten gefährdeten (niedrigste Abrufwahrscheinlichkeit) zuerst
+    const rv = (revs[d]||[]).sort((a,b) => retr((now-a.last)/DAY, a.s) - retr((now-b.last)/DAY, b.s));
+    R.push(...rv.slice(0, revLeft(d, today)));
+    N.push(...(news[d]||[]).sort((a,b) => a.ord - b.ord).slice(0, newLeft(d, today)));
+  }
+  if(R.length && N.length){
+    // Neue Karten gleichmäßig zwischen die Wiederholungen mischen
+    const every = Math.max(1, Math.round(R.length / N.length));
+    return {card: (sess?.sinceNew ?? 0) >= every ? N[0] : R[0]};
+  }
+  if(R.length) return {card: R[0]};
+  if(N.length) return {card: N[0]};
+  lrnLater.sort((a,b) => a.due - b.due);
+  if(lrnLater.length && lrnLater[0].due <= now + S.settings.learnAhead*MIN) return {card: lrnLater[0]};
+  return {wait: lrnLater[0]?.due || null};
+}
+
+/* =========================================================
+   Lernsitzung
+   ========================================================= */
+let view = {name:'home'}, sess = null, waitTimer = null;
+
+function startStudy(deckIds){
+  if(!deckIds.length) return;
+  sess = {decks: deckIds, card: null, revealed: false, undo: [], count: 0, ok: 0, xp: 0, sinceNew: 99, shownAt: 0, from: view};
+  view = {name:'study'};
+  nextCard();
+}
+function nextCard(){
+  clearTimeout(waitTimer);
+  if(!sess) return;
+  const r = getNext(sess.decks, Date.now());
+  if(r.card){ sess.card = r.card; sess.revealed = false; sess.shownAt = Date.now(); sess.wait = null; }
+  else {
+    sess.card = null; sess.wait = r.wait;
+    if(r.wait) waitTimer = setTimeout(nextCard, Math.max(1000, r.wait - S.settings.learnAhead*MIN - Date.now() + 500));
+  }
+  render();
+}
+function reveal(){ if(!sess?.card || sess.revealed) return; sess.revealed = true; render(); }
+
+function answer(g){
+  if(!sess?.card || !sess.revealed) return;
+  const now = Date.now(), c = sess.card, today = dayKey(now);
+  const next = preview(c, now)[g];
+  const before = playerLevel(S.xp).L;
+  sess.undo.push({card: {...c}, day: today, dayData: JSON.parse(JSON.stringify(S.days[today] || null)), xp: S.xp,
+    s: {count: sess.count, ok: sess.ok, xp: sess.xp, sinceNew: sess.sinceNew}});
+  if(sess.undo.length > 30) sess.undo.shift();
+
+  const dd = dayObj(today), dk = dd.deck[c.deck] ??= {n:0, r:0};
+  dd.rev++; if(g > 1) dd.ok++;
+  dd.secs += Math.min(90, Math.round((now - sess.shownAt)/1000));
+  if(c.state === 'new'){ dd.nw++; dk.n++; sess.sinceNew = 0; } else sess.sinceNew++;
+  if(c.state === 'review'){ dk.r++; dd.rr++; if(g > 1) dd.rok++; }
+  const gain = [0,1,2,3,3][g] + (c.state === 'new' ? 2 : 0);
+  S.xp += gain; dd.xp += gain; sess.xp += gain; sess.count++; if(g > 1) sess.ok++;
+
+  Object.assign(c, next);
+  // "Leech": Karte, die immer wieder vergessen wird
+  if(g === 1 && c.state === 'relearning' && c.lapses >= 8 && c.lapses % 4 === 0){
+    c.leech = true; toast('🐌 Diese Karte wird oft vergessen – vielleicht umformulieren oder aufteilen?', 4500);
+  }
+  save();
+  const after = playerLevel(S.xp);
+  if(after.L > before) setTimeout(() => toast(`🎉 Level ${after.L} erreicht: ${after.title}!`, 3500), 50);
+  nextCard();
+}
+function undo(){
+  const u = sess?.undo.pop(); if(!u) return;
+  S.cards[u.card.id] = u.card;
+  if(u.dayData) S.days[u.day] = u.dayData; else delete S.days[u.day];
+  S.xp = u.xp; Object.assign(sess, u.s);
+  sess.card = S.cards[u.card.id]; sess.revealed = false; sess.shownAt = Date.now(); sess.wait = null;
+  clearTimeout(waitTimer); save(); render(); toast('Rückgängig gemacht');
+}
+function endStudy(){ clearTimeout(waitTimer); const from = sess?.from || {name:'home'}; sess = null; go(from); }
+
+/* =========================================================
+   Formatierung
+   ========================================================= */
+const num = (x, d=1) => x.toFixed(d).replace('.', ',');
+function fmtDays(d){ if(d < 30) return `${d} ${d === 1 ? 'Tag' : 'Tage'}`; if(d < 365) return `${num(d/30)} Mon.`; return `${num(d/365)} J.`; }
+function fmtIvl(n, now){
+  if(n.state === 'review') return fmtDays(n.ivl);
+  const m = Math.max(1, Math.round((n.due - now)/MIN));
+  return m < 60 ? `${m} Min` : `${num(m/60, m < 600 ? 1 : 0)} Std`;
+}
+function dueText(c){
+  if(c.state === 'new') return 'neu';
+  if(c.state !== 'review') return 'am Lernen';
+  const d = daysBetween(dayKey(Date.now()), dayKey(c.due));
+  return d <= 0 ? 'fällig' : d === 1 ? 'morgen' : `in ${fmtDays(d)}`;
+}
+function levelDist(cards){ const L = [0,0,0,0,0,0]; for(const c of cards) L[cardLevel(c)]++; return L; }
+function mbar(L){ const t = L.reduce((a,b)=>a+b,0) || 1; return `<div class="mbar">${L.map((n,i) => n ? `<i style="width:${n/t*100}%;background:${LEVELS[i].c}"></i>` : '').join('')}</div>`; }
+function legend(L){ return `<div class="legend">${LEVELS.map((l,i) => `<span><i class="dot" style="background:${l.c}"></i>${l.n} <b>${L[i]}</b></span>`).join('')}</div>`; }
+function countsHtml(k, cur){
+  const s = (v, cls, key) => `<span class="${cls}${v ? '' : ' zero'}${cur === key ? ' cur' : ''}">${v}</span>`;
+  return `<div class="counts">${s(k.n,'c-new','n')}${s(k.l,'c-lrn','l')}${s(k.r,'c-due','r')}</div>`;
+}
+
+/* =========================================================
+   Ansichten
+   ========================================================= */
+function go(v){ view = v; render(); window.scrollTo(0, 0); }
+
+function render(){
+  const v = {home: vHome, deck: vDeck, study: vStudy, browse: vBrowse, stats: vStats, settings: vSettings}[view.name] || vHome;
+  app.innerHTML = v();
+  if(view.name === 'browse') renderBrowseList();
+}
+
+function vHome(){
+  const now = Date.now(), decks = Object.values(S.decks).sort((a,b) => a.name.localeCompare(b.name, 'de'));
+  const pl = playerLevel(S.xp), streak = calcStreak(), td = S.days[dayKey(now)];
+  const all = counts(decks.map(d => d.id), now);
+  const nCards = Object.keys(S.cards).length;
+  const backupOld = nCards > 0 && Date.now() - (S.lastBackup || 0) > 14*DAY;
+  return `<div class="wrap">
+    <header class="top"><h1>Hallo Maya 👋</h1>
+      <button class="icon" data-a="stats" aria-label="Statistik">📊</button>
+      <button class="icon" data-a="settings" aria-label="Einstellungen">⚙️</button></header>
+    <section class="panel player">
+      <div class="lvl-badge"><div><small>LEVEL</small>${pl.L}</div></div>
+      <div><div class="row"><b>${pl.title}</b><span class="spacer"></span><span class="muted small">${pl.cur} / ${pl.need} XP</span></div>
+        <div class="xpbar"><i style="width:${pl.cur/pl.need*100}%"></i></div>
+        <div class="chips"><span class="chip">🔥 ${streak} ${streak === 1 ? 'Tag' : 'Tage'} Serie</span>
+          <span class="chip">✅ Heute ${td?.rev || 0} Karten</span>
+          <span class="chip">⏱️ ${Math.round((td?.secs || 0)/60)} Min</span></div></div>
+    </section>
+    ${backupOld ? `<div class="note">💾 Tipp: Sichere deinen Lernstand regelmäßig. <a href="#" data-a="backup">Jetzt Backup speichern</a></div>` : ''}
+    ${decks.length ? `
+      <button class="btn primary block big" data-a="studyAll" ${all.total ? '' : 'disabled'} style="margin-bottom:18px">
+        ${all.total ? `Alles lernen · ${all.total} Karten` : 'Für heute alles erledigt 🎉'}</button>
+      <div class="row" style="margin-bottom:10px"><h3 style="margin:0">Stapel</h3><span class="spacer"></span>
+        <span class="small muted"><span class="c-new">● neu</span> &nbsp;<span class="c-lrn">● lernen</span> &nbsp;<span class="c-due">● fällig</span></span></div>
+      ${decks.map(d => { const cs = deckCards(d.id), k = counts([d.id], now);
+        return `<button class="deck" data-a="deck" data-id="${d.id}"><div class="info"><div class="name">${esc(d.name)}</div>
+          <div class="small muted">${cs.length} Karten</div>${mbar(levelDist(cs))}</div>${countsHtml(k)}</button>`; }).join('')}
+    ` : `<div class="panel empty"><div class="big">🗂️</div><h2>Noch keine Karteikarten</h2>
+      <p class="muted">Importiere eine CSV-Datei mit den Spalten <b>Frage;Antwort</b> – gern zusammen mit den Bildern oder alles als ZIP. Oder probiere es zuerst mit dem Beispielstapel.</p></div>`}
+    <div class="grid2" style="margin-top:14px">
+      <button class="btn" data-a="importCsv">📥 Karten importieren</button>
+      <button class="btn" data-a="newDeck">➕ Neuer Stapel</button>
+      ${decks.length ? '' : '<button class="btn" data-a="sample">✨ Beispielstapel laden</button>'}
+    </div>
+  </div>`;
+}
+
+function vDeck(){
+  const d = S.decks[view.id]; if(!d){ view = {name:'home'}; return vHome(); }
+  const cs = deckCards(d.id), k = counts([d.id]), L = levelDist(cs);
+  const today = dayKey(Date.now()), newAvail = cs.filter(c => c.state === 'new').length;
+  return `<div class="wrap">
+    <header class="top"><button class="icon" data-a="home" aria-label="Zurück">←</button><h1>${esc(d.name)}</h1></header>
+    <section class="panel" style="text-align:center">
+      <div class="row" style="justify-content:center;gap:28px;margin-bottom:16px">
+        <div><div class="c-new" style="font-size:30px;font-weight:800">${k.n}</div><div class="small muted">Neu</div></div>
+        <div><div class="c-lrn" style="font-size:30px;font-weight:800">${k.l}</div><div class="small muted">Lernen</div></div>
+        <div><div class="c-due" style="font-size:30px;font-weight:800">${k.r}</div><div class="small muted">Wiederholen</div></div></div>
+      <button class="btn primary block big" data-a="study" data-id="${d.id}" ${k.total ? '' : 'disabled'}>${k.total ? 'Jetzt lernen' : 'Für heute fertig 🎉'}</button>
+      ${!k.n && newAvail ? `<button class="btn block" style="margin-top:10px" data-a="moreNew" data-id="${d.id}">+10 neue Karten für heute</button>` : ''}
+    </section>
+    <section class="panel"><h3>Wissensstand · ${cs.length} Karten</h3>${mbar(L)}${legend(L)}</section>
+    <div class="grid2">
+      <button class="btn" data-a="addCard" data-id="${d.id}">➕ Karte hinzufügen</button>
+      <button class="btn" data-a="importCsv" data-id="${d.id}">📥 Karten importieren</button>
+      <button class="btn" data-a="browse" data-id="${d.id}">🔎 Karten ansehen</button>
+      <button class="btn" data-a="exportCsv" data-id="${d.id}">📤 Als CSV exportieren</button>
+      <button class="btn" data-a="renameDeck" data-id="${d.id}">✏️ Umbenennen</button>
+      <button class="btn danger" data-a="delDeck" data-id="${d.id}">🗑️ Stapel löschen</button>
+    </div>
+  </div>`;
+}
+
+function vStudy(){
+  if(!sess) return vHome();
+  const now = Date.now(), k = counts(sess.decks, now), c = sess.card;
+  const top = `<div class="study-top"><button class="icon" data-a="endStudy" aria-label="Beenden">✕</button>
+    ${countsHtml(k, c ? (c.state === 'new' ? 'n' : c.state === 'review' ? 'r' : 'l') : '')}
+    <button class="icon" data-a="editCur" aria-label="Karte bearbeiten" ${c ? '' : 'disabled'}>✎</button>
+    <button class="icon" data-a="undo" aria-label="Rückgängig" ${sess.undo.length ? '' : 'disabled'}>↶</button></div>`;
+  if(!c){
+    const pct = sess.count ? Math.round(sess.ok/sess.count*100) : 0;
+    const waitMin = sess.wait ? Math.max(1, Math.round((sess.wait - now)/MIN)) : 0;
+    return `<div class="study">${top}<div class="stage"><div class="done">
+      <div class="big">${sess.count ? '🎉' : '☕'}</div>
+      <h2>${sess.count ? `Super gemacht!` : 'Gerade ist nichts fällig'}</h2>
+      ${sess.count ? `<p>${sess.count} Karten · ${pct} % gewusst · +${sess.xp} XP</p>` : ''}
+      ${sess.wait ? `<p class="muted">Eine Lernkarte ist in ca. ${waitMin} Min wieder dran. Du kannst hier warten – sie erscheint automatisch – oder später weitermachen.</p>`
+                  : `<p class="muted">Für heute ist alles erledigt. Morgen geht's weiter!</p>`}
+      <button class="btn primary" data-a="endStudy">Zurück zur Übersicht</button></div></div></div>`;
+  }
+  const lv = cardLevel(c), pv = sess.revealed ? preview(c, now) : null;
+  const names = ['', 'Nochmal', 'Schwer', 'Gut', 'Einfach'];
+  return `<div class="study">${top}
+    <div class="stage"><div class="card" data-a="reveal">
+      <div class="tag"><i class="dot" style="background:${LEVELS[lv].c}"></i>${LEVELS[lv].n}${c.leech ? ' · 🐌' : ''}</div>
+      <div class="q">${fmtText(c.front)}</div>
+      ${sess.revealed ? `<hr><div class="a">${fmtText(c.back)}</div>` : ''}
+    </div></div>
+    <div class="answer-bar">${sess.revealed
+      ? `<div class="rate">${[1,2,3,4].map(g => `<button class="r${g}" data-a="rate" data-g="${g}">${names[g]}<small>${fmtIvl(pv[g], now)}</small></button>`).join('')}</div>`
+      : `<button class="btn primary block big" data-a="reveal">Antwort zeigen</button>`}</div>
+  </div>`;
+}
+
+function vBrowse(){
+  const d = S.decks[view.id];
+  return `<div class="wrap">
+    <header class="top"><button class="icon" data-a="back" aria-label="Zurück">←</button><h1>${d ? esc(d.name) : 'Alle Karten'}</h1>
+      ${d ? `<button class="icon" data-a="addCard" data-id="${d.id}" aria-label="Karte hinzufügen">＋</button>` : ''}</header>
+    <input class="search" id="q" type="search" placeholder="Suchen …" value="${esc(view.q || '')}" autocomplete="off">
+    <div class="panel" style="padding:4px 14px" id="list"></div></div>`;
+}
+function renderBrowseList(){
+  const q = (view.q || '').toLowerCase();
+  let cs = (view.id ? deckCards(view.id) : Object.values(S.cards)).sort((a,b) => a.ord - b.ord);
+  if(q) cs = cs.filter(c => (c.front + ' ' + c.back).toLowerCase().includes(q));
+  const shown = cs.slice(0, 300);
+  $('#list').innerHTML = shown.length ? shown.map(c => { const lv = cardLevel(c);
+    return `<button class="item" data-a="editCard" data-id="${c.id}"><i class="dot" style="background:${LEVELS[lv].c}" title="${LEVELS[lv].n}"></i>
+      <div class="t"><div><b>${esc(plainText(c.front))}</b></div><div class="muted small">${esc(plainText(c.back))}</div></div>
+      <div class="meta">${dueText(c)}${c.leech ? '<br>🐌' : ''}</div></button>`; }).join('')
+    + (cs.length > 300 ? `<p class="muted small">… und ${cs.length - 300} weitere. Nutze die Suche.</p>` : '')
+    : '<p class="muted">Keine Karten gefunden.</p>';
+}
+
+function vStats(){
+  const now = Date.now(), today = dayKey(now), all = Object.values(S.cards), L = levelDist(all);
+  // Heatmap der letzten 20 Wochen (Spalten = Wochen, Mo–So)
+  const wd = (keyToDate(today).getDay() + 6) % 7;
+  const start = addDays(today, -wd - 19*7);
+  let heat = '';
+  for(let i = 0; i < 20*7; i++){
+    const k = addDays(start, i), n = S.days[k]?.rev || 0;
+    const lvl = k > today ? -1 : n === 0 ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 70 ? 3 : 4;
+    heat += `<i title="${k}: ${n} Karten" style="${lvl < 0 ? 'visibility:hidden' : `background:var(--h${lvl})`}"></i>`;
+  }
+  // Prognose der nächsten 14 Tage
+  const fc = Array(14).fill(0);
+  for(const c of all){ if(c.state === 'new') continue; const d = Math.max(0, daysBetween(today, dayKey(c.due))); if(d < 14) fc[d]++; }
+  const fmax = Math.max(1, ...fc);
+  // Echte Behaltensquote (letzte 30 Tage, nur Wiederholungen)
+  let rr = 0, rok = 0, rev30 = 0, secs = 0;
+  for(let i = 0; i < 30; i++){ const o = S.days[addDays(today, -i)]; if(o){ rr += o.rr; rok += o.rok; rev30 += o.rev; secs += o.secs; } }
+  const totalRev = Object.values(S.days).reduce((a,o) => a + o.rev, 0);
+  return `<div class="wrap">
+    <header class="top"><button class="icon" data-a="home" aria-label="Zurück">←</button><h1>Statistik</h1></header>
+    <section class="panel"><div class="kpis">
+      <div class="kpi"><b>🔥 ${calcStreak()}</b><span class="small muted">Tage Serie</span></div>
+      <div class="kpi"><b>${rr ? Math.round(rok/rr*100) + ' %' : '–'}</b><span class="small muted">Behalten (30 T.)</span></div>
+      <div class="kpi"><b>${rev30}</b><span class="small muted">Karten (30 T.)</span></div>
+      <div class="kpi"><b>${Math.round(secs/60)} Min</b><span class="small muted">Lernzeit (30 T.)</span></div>
+      <div class="kpi"><b>${totalRev}</b><span class="small muted">Karten insgesamt</span></div>
+      <div class="kpi"><b>${S.xp}</b><span class="small muted">XP gesamt</span></div></div></section>
+    <section class="panel"><h3>Lernaktivität</h3><div class="heat">${heat}</div></section>
+    <section class="panel"><h3>Fällig in den nächsten 14 Tagen</h3>
+      <div class="bars">${fc.map((n,i) => `<div><span>${n || ''}</span><b style="height:${n/fmax*85}%"></b><span>${i === 0 ? 'heute' : i === 1 ? 'mo.' : '+' + i}</span></div>`).join('')}</div></section>
+    <section class="panel"><h3>Wissensstand · ${all.length} Karten</h3>${mbar(L)}${legend(L)}
+      <p class="small muted" style="margin-bottom:0">Das Level einer Karte richtet sich nach ihrer Gedächtnis-Stabilität: <b>Frisch</b> &lt; 1 Woche, <b>Sicher</b> &lt; 3 Wochen, <b>Gefestigt</b> &lt; 3 Monate, <b>Gemeistert</b> ≥ 3 Monate.</p></section>
+  </div>`;
+}
+
+function vSettings(){
+  const st = S.settings;
+  return `<div class="wrap">
+    <header class="top"><button class="icon" data-a="home" aria-label="Zurück">←</button><h1>Einstellungen</h1></header>
+    <section class="panel"><h3>Lernen</h3>
+      <label class="f"><span>Ziel-Behaltensquote: <b id="retv">${Math.round(st.retention*100)} %</b></span>
+        <input type="range" id="s-ret" min="80" max="97" step="1" value="${Math.round(st.retention*100)}">
+        <span class="small muted" style="font-weight:400">Höher = häufigere Wiederholungen, dafür sicherer im Kopf. 90 % ist der empfohlene Wert.</span></label>
+      <label class="f"><span>Neue Karten pro Tag (je Stapel)</span><input class="inp" id="s-new" type="number" min="0" max="999" value="${st.newPerDay}"></label>
+      <label class="f"><span>Max. Wiederholungen pro Tag (je Stapel)</span><input class="inp" id="s-rev" type="number" min="0" max="9999" value="${st.reviewsPerDay}"></label>
+      <label class="f"><span>Lernschritte für neue Karten (Minuten)</span><input class="inp" id="s-ls" value="${st.learnSteps.join(' ')}"></label>
+      <label class="f"><span>Schritte nach Vergessen (Minuten)</span><input class="inp" id="s-rs" value="${st.relearnSteps.join(' ')}"></label>
+      <label class="f"><span>Neuer Tag beginnt um (Uhr)</span><input class="inp" id="s-ro" type="number" min="0" max="12" value="${st.rollover}"></label>
+      <label class="f"><span>Darstellung</span><select class="inp" id="s-theme">
+        ${[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([v,n]) => `<option value="${v}" ${st.theme === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <button class="btn primary" data-a="saveSettings">Speichern</button>
+    </section>
+    <section class="panel"><h3>Datensicherung</h3>
+      <p class="small muted">Alle Daten liegen nur auf diesem Gerät im Browser. Speichere regelmäßig ein Backup (z.&nbsp;B. in iCloud Drive) – Bilder sind im Backup enthalten.</p>
+      <p class="small">🖼️ ${mediaURL.size} Bilder gespeichert (${fmtMB([...mediaSize.values()].reduce((a,b) => a + b, 0))})</p>
+      <div class="grid2"><button class="btn" data-a="backup">💾 Backup speichern</button>
+        <button class="btn" data-a="restore">♻️ Backup laden</button>
+        <button class="btn" data-a="cleanMedia">🧹 Unbenutzte Bilder löschen</button>
+        <button class="btn danger" data-a="wipe">🗑️ Alles löschen</button></div>
+    </section>
+    <section class="panel small muted"><h3>So funktioniert's</h3>
+      <p>Die App plant Wiederholungen mit <b>FSRS</b>, dem modernen Algorithmus, den auch Anki verwendet. Für jede Karte wird geschätzt, wie stabil die Erinnerung ist und wie schwierig die Karte für dich ist. Die nächste Wiederholung kommt genau dann, wenn du sie sonst wahrscheinlich vergessen würdest – so lernst du mit möglichst wenig Aufwand möglichst dauerhaft.</p>
+      <p><b>Nochmal</b> = nicht gewusst · <b>Schwer</b> = mit Mühe · <b>Gut</b> = gewusst · <b>Einfach</b> = sofort gewusst. Sei ehrlich – das macht die Planung besser.</p>
+      <p><b>Import:</b> CSV mit <code>Frage;Antwort</code>. Bilder wie bei Anki per <code>&lt;img src="Bild.png"&gt;</code> im Feld – die Bilddateien einfach zusammen mit der CSV auswählen oder alles als ZIP importieren. Fehlende Bilder können jederzeit nachgeladen werden. Tippe auf ein Bild, um es groß anzuzeigen.</p>
+      <p>Tastatur: Leertaste = Antwort zeigen / Gut, 1–4 = Bewertung, Z = Rückgängig.</p></section>
+  </div>`;
+}
+
+/* =========================================================
+   Karten & Stapel
+   ========================================================= */
+function newDeck(name){ const id = uid(); S.decks[id] = {id, name: name.trim() || 'Neuer Stapel', created: Date.now()}; return id; }
+function addCard(deck, front, back, ord){
+  const id = uid(); S.seq++;
+  S.cards[id] = {id, deck, front, back, state:'new', step:0, due:0, s:0, d:0, ivl:0, reps:0, lapses:0, last:0, created: Date.now(), ord: ord ?? S.seq};
+  return id;
+}
+function resetCard(c){ Object.assign(c, {state:'new', step:0, due:0, s:0, d:0, ivl:0, reps:0, lapses:0, last:0, leech:false}); }
+
+function thumbsHtml(text){
+  return [...new Set(imgRefs(text))].map(n => { const u = mediaFind(n);
+    return `<div class="thumb">${u ? `<img src="${u}" alt="${esc(n)}">` : `<div class="missing">fehlt: ${esc(n)}</div>`}
+      <button data-a="rmImg" data-n="${esc(n)}" aria-label="Bild entfernen">✕</button></div>`; }).join('');
+}
+const updThumbs = () => { const t = $('#c-thumbs'); if(t) t.innerHTML = thumbsHtml($('#c-b').value); };
+// Große Fotos verkleinern (spart Speicher), Rest unverändert übernehmen
+async function shrinkImage(file){
+  const ext = extOf(file.name || '') || (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+  try{
+    const bmp = await createImageBitmap(file), MAX = 2000;
+    const sc = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+    if(sc === 1 && file.size < 1.5e6 && IMG_TYPES[ext] && ext !== 'heic') return {blob: file, ext};
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width*sc); cv.height = Math.round(bmp.height*sc);
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    return {blob: await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.88)), ext: 'jpg'};
+  }catch(e){ return {blob: file, ext: IMG_TYPES[ext] ? ext : 'png'}; }
+}
+// Bilder speichern und als <img src="…"> an der Cursorposition im Antwortfeld einfügen
+async function insertImages(files){
+  const ta = $('#c-b'); if(!ta || !files.length) return;
+  const list = [];
+  for(const f of files){ const {blob, ext} = await shrinkImage(f); list.push({name: `bild_${uid()}.${ext}`, blob}); }
+  await mediaPutMany(list);
+  const pos = ta.dataset.pos !== undefined && ta.dataset.pos !== '' ? +ta.dataset.pos : ta.value.length;
+  const before = ta.value.slice(0, pos), after = ta.value.slice(pos);
+  const tags = list.map(x => `<img src="${x.name}">`).join('\n');
+  const ins = (before && !before.endsWith('\n') ? '\n' : '') + tags + (after && !after.startsWith('\n') ? '\n' : '');
+  ta.value = before + ins + after; ta.dataset.pos = before.length + ins.length;
+  updThumbs(); toast(list.length > 1 ? `${list.length} Bilder eingefügt` : 'Bild eingefügt');
+}
+function cardDialog(card, deckId){
+  const decks = Object.values(S.decks).sort((a,b) => a.name.localeCompare(b.name, 'de'));
+  const cur = card ? card.deck : deckId;
+  dlg.innerHTML = `<h2>${card ? 'Karte bearbeiten' : 'Neue Karte'}</h2>
+    <label class="f"><span>Frage (Vorderseite)</span><textarea class="inp" id="c-f">${esc(card?.front || '')}</textarea></label>
+    <label class="f" style="margin-bottom:8px"><span>Antwort (Rückseite)</span><textarea class="inp" id="c-b">${esc(card?.back || '')}</textarea></label>
+    <div class="imgtools"><button class="btn" style="min-height:40px" data-a="insertImg">🖼️ Bild einfügen</button>
+      <span class="small muted">aus Fotos/Dateien – oder ein kopiertes Bild ins Antwortfeld einsetzen</span></div>
+    <div class="thumbs" id="c-thumbs">${thumbsHtml(card?.back || '')}</div>
+    <label class="f"><span>Stapel</span><select class="inp" id="c-d">${decks.map(d => `<option value="${d.id}" ${d.id === cur ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
+    ${card ? `<p class="small muted">Level: ${LEVELS[cardLevel(card)].n} · ${card.reps}× gelernt · ${card.lapses}× vergessen · ${dueText(card)}</p>` : '<label class="check"><input type="checkbox" id="c-rev"> Auch umgekehrt lernen (Antwort → Frage)</label>'}
+    <div class="row" style="margin-top:8px">
+      ${card ? `<button class="btn danger" data-a="cardDel" data-id="${card.id}">Löschen</button><button class="btn" data-a="cardReset" data-id="${card.id}">Zurücksetzen</button>` : ''}
+      <span class="spacer"></span><button class="btn" data-a="dlgClose">Abbrechen</button>
+      <button class="btn primary" data-a="cardSave" data-id="${card?.id || ''}">${card ? 'Speichern' : 'Hinzufügen'}</button></div>`;
+  dlg.showModal();
+}
+
+/* =========================================================
+   CSV-Import / -Export
+   ========================================================= */
+async function readFileText(file){
+  const buf = await file.arrayBuffer();
+  try{ return new TextDecoder('utf-8', {fatal: true}).decode(buf).replace(/^﻿/, ''); }
+  catch(e){ return new TextDecoder('windows-1252').decode(buf); } // z. B. Excel-CSV unter Windows
+}
+function detectDelim(text){
+  const m = text.match(/^#separator:(\w+)/mi);
+  if(m) return ({tab:'\t', semicolon:';', comma:',', pipe:'|', space:' '})[m[1].toLowerCase()] || ';';
+  const first = text.split(/\r?\n/).find(l => l.trim() && !l.startsWith('#')) || '';
+  let best = ';', bc = 0;
+  for(const d of [';','\t',',','|']){ let n = 0, q = false; for(const ch of first){ if(ch === '"') q = !q; else if(!q && ch === d) n++; } if(n > bc){ bc = n; best = d; } }
+  return best;
+}
+function parseCSV(text, delim){
+  const rows = []; let row = [], f = '', q = false, i = 0;
+  while(i < text.length){
+    const ch = text[i];
+    if(q){ if(ch === '"'){ if(text[i+1] === '"'){ f += '"'; i += 2; continue; } q = false; i++; continue; } f += ch; i++; continue; }
+    if(ch === '"' && f.trim() === ''){ q = true; f = ''; i++; continue; }
+    if(ch === delim){ row.push(f); f = ''; i++; continue; }
+    if(ch === '\r'){ i++; continue; }
+    if(ch === '\n'){ row.push(f); rows.push(row); row = []; f = ''; i++; continue; }
+    f += ch; i++;
+  }
+  if(f !== '' || row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+const htmlDecoder = document.createElement('textarea');
+function cleanCell(s){
+  s = s.replace(/<br\s*\/?>/gi, '\n');
+  if(/<\/?[a-z][^>]*>/i.test(s)){
+    // Bilder vereinheitlichen, einfache Formatierung behalten, übrige HTML-Tags entfernen
+    s = s.replace(IMG_RE, (m, a, b, c) => `\u0001${mediaName(a ?? b ?? c)}\u0002`)
+         .replace(/<\/(div|p|li)>/gi, '\n')
+         .replace(/<(?!\/?(?:b|i|u|sub|sup|strong|em)>)[^>]+>/gi, '')
+         .replace(/\u0001([^\u0002]*)\u0002/g, (m, n) => `<img src="${n}">`);
+  }
+  if(/&[#a-z0-9]+;/i.test(s)){ htmlDecoder.innerHTML = s; s = htmlDecoder.value; }
+  return s.replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
+let pendingImport = null;
+function syncImport(){ // Dialog-Eingaben in pendingImport übernehmen (vor Neuaufbau)
+  const p = pendingImport; if(!p || !$('#i-deck')) return;
+  const sel = $('#i-deck').value; p.deck = sel === '__new' ? null : sel; p.name = $('#i-name').value;
+  p.header = $('#i-head').checked; p.rev = $('#i-rev').checked; p.shuf = $('#i-shuf').checked;
+}
+function importDialog(){
+  const p = pendingImport, decks = Object.values(S.decks).sort((a,b) => a.name.localeCompare(b.name, 'de'));
+  const rows = p.header ? p.rows.slice(1) : p.rows;
+  const dn = {';':'Semikolon', '\t':'Tab', ',':'Komma', '|':'Senkrechtstrich', ' ':'Leerzeichen'}[p.delim];
+  const refs = [...new Set(rows.flatMap(r => [...imgRefs(r[0]), ...imgRefs(r[1])]))];
+  const missing = refs.filter(n => !mediaFind(n));
+  dlg.innerHTML = `<h2>Karten importieren</h2>
+    <p class="small muted">${esc(p.file)} · ${rows.length} Karten erkannt · Trennzeichen: ${dn}${p.skipped ? ` · ${p.skipped} Zeilen ohne Antwort übersprungen` : ''}</p>
+    <table class="prev">${rows.slice(0,4).map(r => `<tr><td>${esc(plainText(r[0]))}</td><td>${esc(plainText(r[1]))}</td></tr>`).join('')}</table>
+    ${refs.length ? `<p class="imgstat ${missing.length ? 'warn' : ''}">🖼️ ${refs.length - missing.length} von ${refs.length} Bildern vorhanden
+      ${missing.length ? `<br><span class="small">Fehlt: ${missing.slice(0,4).map(esc).join(', ')}${missing.length > 4 ? ` … (+${missing.length - 4})` : ''}</span>
+      <br><button class="btn" style="margin-top:8px;min-height:40px" data-a="addImages">Bilder auswählen</button>
+      <span class="small muted">&nbsp;oder später nachladen</span>` : ''}</p>` : ''}
+    <label class="f"><span>In Stapel</span><select class="inp" id="i-deck">
+      <option value="__new">➕ Neuer Stapel …</option>
+      ${decks.map(d => `<option value="${d.id}" ${d.id === p.deck ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
+    <label class="f" id="i-namewrap" ${p.deck ? 'hidden' : ''}><span>Name des neuen Stapels</span><input class="inp" id="i-name" value="${esc(p.name)}"></label>
+    <label class="check"><input type="checkbox" id="i-head" ${p.header ? 'checked' : ''}> Erste Zeile ist eine Überschrift</label>
+    <label class="check"><input type="checkbox" id="i-rev" ${p.rev ? 'checked' : ''}> Auch umgekehrt lernen (Antwort → Frage)</label>
+    <label class="check"><input type="checkbox" id="i-shuf" ${p.shuf ? 'checked' : ''}> Neue Karten in zufälliger Reihenfolge</label>
+    <div class="row"><span class="spacer"></span><button class="btn" data-a="dlgClose">Abbrechen</button>
+      <button class="btn primary" data-a="doImport" ${rows.length ? '' : 'disabled'}>Importieren</button></div>`;
+  if(!dlg.open) dlg.showModal();
+}
+// Nimmt beliebige Auswahl entgegen: CSV/TXT, Bilder, ZIP (mit CSV und/oder Bildern)
+async function onFiles(files){
+  let entries = [];
+  for(const f of files){
+    if(extOf(f.name) === 'zip'){ toast('ZIP wird entpackt …'); entries.push(...await unzip(f)); }
+    else entries.push({name: f.name, blob: f});
+  }
+  const imgs = entries.filter(e => IMG_TYPES[extOf(e.name)]);
+  const csvs = entries.filter(e => ['csv','txt','tsv'].includes(extOf(e.name)));
+  if(imgs.length){ toast(`${imgs.length} Bilder werden gespeichert …`); await mediaPutMany(imgs); }
+  if(csvs.length){
+    if(csvs.length > 1) toast(`Mehrere Tabellen gefunden – importiere „${csvs[0].name}“`, 4000);
+    await onCsvText(await readFileText(csvs[0].blob), csvs[0].name);
+  } else if(pendingImport?.rows && dlg.open){ syncImport(); importDialog(); toast(`🖼️ ${imgs.length} Bilder hinzugefügt`); }
+  else { toast(imgs.length ? `🖼️ ${imgs.length} Bilder gespeichert` : 'Keine passenden Dateien gefunden'); render(); }
+}
+async function onCsvText(text, fileName){
+  const delim = detectDelim(text);
+  const raw = parseCSV(text, delim).map(r => r.map(cleanCell));
+  let skipped = 0;
+  const rows = raw.filter(r => {
+    if(r.length === 1 && (r[0] === '' || r[0].startsWith('#'))) return false;
+    if(r.length < 2 || !r[0] || !r[1]){ if(r.some(x => x)) skipped++; return false; }
+    return true;
+  });
+  const header = rows.length > 1 && /^(frage|fragen|question|front|vorderseite|begriff|wort|deutsch|englisch|term|vokabel)\b/i.test(rows[0][0])
+                 && /^(antwort|answer|back|rückseite|bedeutung|definition|übersetzung|englisch|deutsch|lösung)/i.test(rows[0][1]);
+  pendingImport = {rows, delim, header, skipped, file: fileName, name: fileName.replace(/\.(csv|txt|tsv)$/i, ''), deck: pendingImport?.deck || null};
+  importDialog();
+}
+function doImport(){
+  const p = pendingImport; if(!p) return;
+  syncImport();
+  const rows = p.header ? p.rows.slice(1) : p.rows;
+  const deck = p.deck || newDeck(p.name);
+  const seen = new Set(deckCards(deck).map(c => c.front + '\u0000' + c.back));
+  let added = 0, dup = 0;
+  const add = (f, b) => { const k = f + '\u0000' + b; if(seen.has(k)){ dup++; return; } seen.add(k);
+    addCard(deck, f, b, p.shuf ? S.seq + Math.random()*rows.length*2 : undefined); added++; };
+  for(const r of rows){ add(r[0], r[1]); if(p.rev) add(r[1], r[0]); }
+  save(); dlg.close(); pendingImport = null;
+  toast(`✅ ${added} Karten importiert${dup ? ` (${dup} doppelte übersprungen)` : ''}`);
+  go({name:'deck', id: deck});
+}
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+const csvCell = s => /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+
+const SAMPLE = [
+  ['the apple','der Apfel'],['to remember','sich erinnern'],['although','obwohl'],['the knowledge','das Wissen'],
+  ['to improve','verbessern'],['reliable','zuverlässig'],['the neighbour','der Nachbar / die Nachbarin'],['to suggest','vorschlagen'],
+  ['immediately','sofort'],['the weather','das Wetter'],['to borrow','(sich) ausleihen'],['enough','genug'],
+  ['Hauptstadt von Australien?','Canberra'],['Wie viele Knochen hat ein erwachsener Mensch?','206'],['Chemisches Symbol für Gold?','Au'],
+];
+
+/* =========================================================
+   Aktionen
+   ========================================================= */
+const A = {
+  home: () => go({name:'home'}),
+  back: () => go(view.id ? {name:'deck', id: view.id} : {name:'home'}),
+  deck: el => go({name:'deck', id: el.dataset.id}),
+  stats: () => go({name:'stats'}),
+  settings: () => go({name:'settings'}),
+  browse: el => go({name:'browse', id: el.dataset.id, q: ''}),
+  studyAll: () => startStudy(Object.keys(S.decks)),
+  study: el => startStudy([el.dataset.id]),
+  endStudy: () => endStudy(),
+  reveal: () => reveal(),
+  rate: el => answer(+el.dataset.g),
+  undo: () => undo(),
+  editCur: () => sess?.card && cardDialog(sess.card),
+  editCard: el => cardDialog(S.cards[el.dataset.id]),
+  addCard: el => cardDialog(null, el.dataset.id),
+  dlgClose: () => dlg.close(),
+  moreNew: el => { const d = S.decks[el.dataset.id], t = dayKey(Date.now());
+    d.extraNew = (d.extraDay === t ? d.extraNew : 0) + 10; d.extraDay = t; save(); render(); toast('10 neue Karten freigeschaltet'); },
+  newDeck: () => { const n = prompt('Name des neuen Stapels:'); if(n && n.trim()){ const id = newDeck(n); save(); go({name:'deck', id}); } },
+  renameDeck: el => { const d = S.decks[el.dataset.id]; const n = prompt('Neuer Name:', d.name); if(n && n.trim()){ d.name = n.trim(); save(); render(); } },
+  delDeck: el => { const d = S.decks[el.dataset.id];
+    if(!confirm(`Stapel „${d.name}“ mit allen ${deckCards(d.id).length} Karten wirklich löschen?`)) return;
+    for(const c of deckCards(d.id)) delete S.cards[c.id]; delete S.decks[d.id]; save(); go({name:'home'}); toast('Stapel gelöscht');
+    const un = unusedMedia(); if(un.length) mediaDel(un).catch(() => {}); },
+  addImages: () => { syncImport(); $('#csvFile').value = ''; $('#csvFile').click(); },
+  zoom: el => { const z = $('#zoom'); z.classList.remove('big'); z.querySelector('img').src = el.src; z.showModal(); },
+  zoomToggle: () => $('#zoom').classList.toggle('big'),
+  zoomClose: () => $('#zoom').close(),
+  cleanMedia: async () => { const un = unusedMedia(); if(!un.length){ toast('Keine unbenutzten Bilder'); return; }
+    if(!confirm(`${un.length} Bilder werden von keiner Karte verwendet. Löschen?`)) return;
+    await mediaDel(un); render(); toast(`${un.length} Bilder gelöscht`); },
+  sample: () => { const id = newDeck('Beispielstapel'); for(const [f,b] of SAMPLE) addCard(id, f, b); save(); go({name:'deck', id}); },
+  importCsv: el => { pendingImport = {deck: el.dataset.id || null}; $('#csvFile').value = ''; $('#csvFile').click(); },
+  doImport: () => doImport(),
+  exportCsv: el => { const d = S.decks[el.dataset.id];
+    download(d.name + '.csv', '﻿' + deckCards(d.id).sort((a,b) => a.ord - b.ord).map(c => csvCell(c.front) + ';' + csvCell(c.back)).join('\r\n'), 'text/csv;charset=utf-8'); },
+  insertImg: () => { const ta = $('#c-b'); ta.dataset.pos = document.activeElement === ta || ta.dataset.pos === undefined ? ta.selectionEnd : ta.dataset.pos;
+    $('#imgFile').value = ''; $('#imgFile').click(); },
+  rmImg: el => { const ta = $('#c-b'), n = el.dataset.n.toLowerCase();
+    ta.value = ta.value.replace(IMG_RE, (m, a, b, c) => mediaName(a ?? b ?? c).toLowerCase() === n ? '' : m).replace(/\n{3,}/g, '\n\n').trim();
+    ta.dataset.pos = ''; updThumbs(); },
+  cardSave: el => {
+    const f = $('#c-f').value.trim(), b = $('#c-b').value.trim(), deck = $('#c-d').value;
+    if(!f || !b){ toast('Bitte Frage und Antwort ausfüllen'); return; }
+    if(el.dataset.id){ Object.assign(S.cards[el.dataset.id], {front: f, back: b, deck}); dlg.close(); }
+    else { addCard(deck, f, b); if($('#c-rev')?.checked) addCard(deck, b, f);
+      $('#c-f').value = ''; $('#c-b').value = ''; $('#c-b').dataset.pos = ''; updThumbs(); $('#c-f').focus(); toast('Karte hinzugefügt'); }
+    save(); if(view.name === 'study' && sess?.card && !sess.decks.includes(sess.card.deck)) nextCard(); else render();
+  },
+  cardDel: el => { if(!confirm('Diese Karte löschen?')) return; delete S.cards[el.dataset.id]; save(); dlg.close();
+    if(view.name === 'study') nextCard(); else render(); },
+  cardReset: el => { if(!confirm('Lernfortschritt dieser Karte zurücksetzen? Sie wird wieder zur neuen Karte.')) return;
+    resetCard(S.cards[el.dataset.id]); save(); dlg.close(); if(view.name === 'study') nextCard(); else render(); },
+  saveSettings: () => {
+    const st = S.settings, steps = v => v.split(/[\s,;]+/).map(Number).filter(x => x > 0 && x < 1440);
+    st.retention = clamp(+$('#s-ret').value/100, 0.7, 0.99);
+    st.newPerDay = clamp(parseInt($('#s-new').value) || 0, 0, 999);
+    st.reviewsPerDay = clamp(parseInt($('#s-rev').value) || 0, 0, 9999);
+    st.learnSteps = steps($('#s-ls').value); st.relearnSteps = steps($('#s-rs').value);
+    st.rollover = clamp(parseInt($('#s-ro').value) || 0, 0, 12);
+    st.theme = $('#s-theme').value; applyTheme();
+    save(); render(); toast('Gespeichert');
+  },
+  backup: async () => { S.lastBackup = Date.now(); save();
+    let media = {};
+    try{ if(mediaURL.size) toast('Backup mit Bildern wird erstellt …'); for(const [k,v] of await mediaAll()) media[k] = {t: v.t, d: b64(v.b)}; }catch(e){}
+    download(`lernkarten-backup-${dayKey(Date.now())}.json`, JSON.stringify({...S, media}), 'application/json'); },
+  restore: () => { $('#jsonFile').value = ''; $('#jsonFile').click(); },
+  wipe: async () => { if(!confirm('Wirklich ALLE Stapel, Karten und den Lernfortschritt löschen?')) return;
+    if(!confirm('Ganz sicher? Das kann nicht rückgängig gemacht werden (außer mit einem Backup).')) return;
+    S = defaults(); save(); await mediaClear(); go({name:'home'}); },
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if(!el || el.disabled) return;
+  if(el.tagName === 'A') e.preventDefault();
+  A[el.dataset.a]?.(el, e);
+});
+document.addEventListener('input', e => {
+  if(e.target.id === 'q'){ view.q = e.target.value; renderBrowseList(); }
+  if(e.target.id === 's-ret') $('#retv').textContent = e.target.value + ' %';
+});
+dlg.addEventListener('change', e => {
+  if(e.target.id === 'i-deck') $('#i-namewrap').hidden = e.target.value !== '__new';
+  if(e.target.id === 'i-head' && pendingImport){ syncImport(); importDialog(); }
+});
+dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
+dlg.addEventListener('input', e => { if(e.target.id === 'c-b'){ e.target.dataset.pos = e.target.selectionEnd; updThumbs(); } });
+dlg.addEventListener('focusout', e => { if(e.target.id === 'c-b') e.target.dataset.pos = e.target.selectionEnd; });
+dlg.addEventListener('paste', e => {
+  if(e.target.id !== 'c-b') return;
+  const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
+  if(!files.length) return;
+  e.preventDefault(); e.target.dataset.pos = e.target.selectionEnd;
+  insertImages(files).catch(() => toast('Bild konnte nicht gespeichert werden'));
+});
+$('#imgFile').addEventListener('change', e => { const fs = [...e.target.files]; if(fs.length) insertImages(fs).catch(() => toast('Bild konnte nicht gespeichert werden')); });
+$('#csvFile').addEventListener('change', e => { const fs = [...e.target.files]; if(fs.length) onFiles(fs).catch(err => { console.error(err); toast('Datei konnte nicht gelesen werden: ' + (err.message || err)); }); });
+$('#zoom').addEventListener('click', e => { if(e.target.classList.contains('zwrap')) $('#zoom').close(); });
+$('#jsonFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await readFileText(f));
+    if(!d || typeof d.cards !== 'object' || typeof d.decks !== 'object') throw 0;
+    if(!confirm(`Backup mit ${Object.keys(d.cards).length} Karten laden? Der aktuelle Stand wird ersetzt.`)) return;
+    const media = d.media; delete d.media;
+    S = Object.assign(defaults(), d); S.settings = Object.assign(defaults().settings, d.settings || {});
+    save(); applyTheme();
+    if(media && Object.keys(media).length){ await mediaClear();
+      await tx('readwrite', s => { for(const [k,v] of Object.entries(media)) s.put({t: v.t, b: unb64(v.d)}, k); }); await mediaInit(); }
+    go({name:'home'}); toast('Backup geladen');
+  }catch(err){ toast('Keine gültige Backup-Datei'); }
+});
+document.addEventListener('keydown', e => {
+  if(view.name !== 'study' || !sess?.card || dlg.open || $('#zoom').open || e.target.matches('input,textarea,select')) return;
+  if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); sess.revealed ? answer(3) : reveal(); }
+  else if(sess.revealed && '1234'.includes(e.key)) answer(+e.key);
+  else if(e.key === 'z' || e.key === 'Z') undo();
+  else if(e.key === 'Escape') endStudy();
+});
+document.addEventListener('visibilitychange', () => { if(!document.hidden && view.name !== 'study') render(); else if(!document.hidden && sess && !sess.card) nextCard(); });
+
+function applyTheme(){ const t = S.settings.theme; if(t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
+
+load(); applyTheme(); render();
+mediaInit().then(() => { if(mediaURL.size) render(); });
+if(navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
