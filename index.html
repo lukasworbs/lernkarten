@@ -149,6 +149,49 @@ input[type=range]{width:100%}
 #zoom .zclose{position:fixed;top:calc(10px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;z-index:2}
 .imgstat{font-size:14px;margin:-6px 0 14px}
 .imgstat.warn{color:var(--hard)}
+/* Tags, Badges, Filter, Statistik */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.badge.kap{background:var(--surface2);color:var(--text);font-weight:600}
+.badge.free{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:600}
+.w-hoch{--wc:#e5484d;--wt:#fff} .w-mittel{--wc:#f5c518;--wt:#3d3200} .w-niedrig{--wc:#b8bcc4;--wt:#2b2e33}
+.badge.w-hoch,.badge.w-mittel,.badge.w-niedrig{background:var(--wc);color:var(--wt)}
+.dot.w-hoch,.dot.w-mittel,.dot.w-niedrig{background:var(--wc)}
+.badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.cardhead{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-22px -12px 18px;font-size:12px}
+.cardhead .lvl{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.seg input:checked + span{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.seg input:checked + span.w-hoch,.seg input:checked + span.w-mittel,.seg input:checked + span.w-niedrig{background:var(--wc);color:var(--wt)}
+.seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.f .lbl{display:block;font-weight:600;margin-bottom:6px}
+.ftree{border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin-bottom:10px}
+.ftree .check{margin:0;min-height:40px;gap:10px}
+.ftree .check.kap{padding-left:26px;font-size:15px}
+.ftree .check span:last-child{margin-left:auto}
+.tagbox{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.prev td.b{white-space:normal}
+.stbl{display:flex;flex-direction:column}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(90px,150px) 64px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.srow:last-child{border-bottom:0}
+.shead{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding-top:0}
+.sl{display:flex;align-items:center;gap:8px;min-width:0}
+.sl span{overflow:hidden;text-overflow:ellipsis}
+.sn,.sf{text-align:right;font-variant-numeric:tabular-nums}
+.sf.bad{color:var(--again);font-weight:700}
+.sg{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-size:13px}
+.pbar{flex:1;height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--good)}
+.kt{flex:none;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--surface2);color:var(--muted)}
+.kt.reader{background:#e7e3ff;color:#5b45c9} .kt.vorlesung{background:#dcecff;color:#1c62b8}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .kt.reader{background:#352c66;color:#c9bfff} :root:not([data-theme="light"]) .kt.vorlesung{background:#1d3553;color:#a8cdf7} }
+:root[data-theme="dark"] .kt.reader{background:#352c66;color:#c9bfff} :root[data-theme="dark"] .kt.vorlesung{background:#1d3553;color:#a8cdf7}
+.note.row{flex-wrap:nowrap;align-items:flex-start}
+.note.row a{margin-left:8px;white-space:nowrap}
+@media (max-width:520px){ .srow{grid-template-columns:minmax(0,1fr) 40px 80px 48px;gap:6px;font-size:14px} .grid3{grid-template-columns:1fr} }
 .imgtools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 10px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .thumbs:empty{display:none}
@@ -173,6 +216,199 @@ input[type=range]{width:100%}
 <input type="file" id="jsonFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
+/* CORE-START =============================================
+   Reine Import-/Tag-Logik ohne DOM und ohne App-Zustand.
+   Wird von tests/import.test.mjs direkt aus dieser Datei geladen.
+   ========================================================= */
+const WICHTIGKEITEN = ['hoch', 'mittel', 'niedrig'];
+const SEP_NAMES = {semicolon: ';', comma: ',', tab: '\t', pipe: '|', space: ' ', colon: ':'};
+const SEP_LABEL = {';': 'Semikolon', ',': 'Komma', '\t': 'Tab', '|': 'Senkrechtstrich', ' ': 'Leerzeichen', ':': 'Doppelpunkt'};
+const KAP_SONSTIGE = 999;          // Kapitel ohne Nummern-Präfix
+const TAG_FIELDS = ['fach', 'kapitel', 'kapitelNr', 'wichtigkeit', 'freieTags'];
+
+// Kopfzeilen "#schlüssel:wert" auswerten (Anki-Exportformat)
+function parseHeaders(text){
+  const meta = {separator: null, html: false, tagsColumn: null, headers: {}};
+  for(const line of String(text).replace(/^﻿/, '').split(/\r?\n/)){
+    if(!line.startsWith('#')) continue;
+    const m = line.match(/^#([^:]+):(.*)$/); if(!m) continue;
+    const key = m[1].trim().toLowerCase(), val = m[2].trim();
+    meta.headers[key] = val;
+    if(key === 'separator') meta.separator = SEP_NAMES[val.toLowerCase()] ?? (val.length === 1 ? val : null);
+    else if(key === 'html') meta.html = /^true$/i.test(val);
+    else if(key === 'tags column'){ const n = parseInt(val, 10); if(n > 0) meta.tagsColumn = n; }
+  }
+  return meta;
+}
+
+// Ohne #separator gilt Semikolon; nur wenn die erste Datenzeile gar kein Semikolon enthält, wird Tab/Komma erkannt
+function guessDelimiter(text){
+  const first = String(text).replace(/^﻿/, '').split(/\r?\n/).find(l => l.trim() && !l.startsWith('#')) || '';
+  const count = d => { let n = 0, q = false; for(const ch of first){ if(ch === '"') q = !q; else if(!q && ch === d) n++; } return n; };
+  if(count(';')) return ';';
+  return ['\t', ',', '|'].find(d => count(d)) || ';';
+}
+
+// RFC-4180-Parser: Anführungszeichen, "" als Escape, Zeilenumbrüche in Feldern. Zeilen mit # am Zeilenanfang = Kopfzeilen.
+function parseCSV(text, delim = ';'){
+  text = String(text).replace(/^﻿/, '');
+  const rows = [], n = text.length;
+  let row = [], f = '', inQuotes = false, wasQuoted = false, lineStart = true, i = 0;
+  while(i < n){
+    const ch = text[i];
+    if(inQuotes){
+      if(ch === '"'){ if(text[i + 1] === '"'){ f += '"'; i += 2; continue; } inQuotes = false; i++; continue; }
+      f += ch; i++; continue;
+    }
+    if(lineStart && ch === '#'){ const e = text.indexOf('\n', i); i = e < 0 ? n : e + 1; continue; }
+    lineStart = false;
+    if(ch === '"' && f === '' && !wasQuoted){ inQuotes = wasQuoted = true; i++; continue; }
+    if(ch === delim){ row.push(f); f = ''; wasQuoted = false; i++; continue; }
+    if(ch === '\r'){ i++; continue; }
+    if(ch === '\n'){ row.push(f); rows.push(row); row = []; f = ''; wasQuoted = false; lineStart = true; i++; continue; }
+    f += ch; i++;
+  }
+  if(f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.length > 1 || r[0].trim() !== '');
+}
+
+const escHtml = s => String(s ?? '').replace(/[&<>"]/g, m => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[m]));
+const plainToHtml = s => escHtml(s).replace(/\r?\n/g, '<br>');
+function htmlToPlain(s){
+  return String(s ?? '').replace(/<br\s*\/?>/gi, ' ').replace(/<img\b[^>]*>/gi, '🖼️ ').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ').trim();
+}
+// Alte Karten (v1: Text mit erlaubten Tags und \n) in HTML umwandeln
+function legacyToHtml(s){
+  const keep = /<\/?(?:b|i|u|sub|sup|strong|em)>|<img\b[^>]*>/gi;
+  let out = '', last = 0;
+  for(const m of String(s ?? '').matchAll(keep)){ out += escHtml(s.slice(last, m.index)); out += m[0]; last = m.index + m[0].length; }
+  return (out + escHtml(String(s ?? '').slice(last))).replace(/\n/g, '<br>');
+}
+
+// Kapitel-Präfix: 01_–05_ = Vorlesung, R1_–R6_ = Reader/Normen (allgemein: Zahl bzw. R+Zahl)
+function kapitelInfo(kap){
+  let m = String(kap ?? '').match(/^(\d+)_/);
+  if(m) return {nr: +m[1], typ: 'vorlesung'};
+  m = String(kap ?? '').match(/^R(\d+)_/i);
+  if(m) return {nr: 100 + +m[1], typ: 'reader'};
+  return {nr: KAP_SONSTIGE, typ: 'sonstige'};
+}
+const kapitelTyp = nr => nr == null ? null : nr < 100 ? 'vorlesung' : nr < KAP_SONSTIGE ? 'reader' : 'sonstige';
+const kapitelLabel = k => String(k ?? '').replace(/_/g, ' ').trim();
+
+// Tag-Spalte: Tags durch Leerzeichen getrennt, Ebenen durch "::"
+function parseTags(str){
+  const res = {fach: null, kapitel: null, kapitelNr: null, wichtigkeit: 'mittel', freieTags: []};
+  let hatWichtigkeit = false;
+  for(const tag of String(str ?? '').trim().split(/\s+/).filter(Boolean)){
+    const parts = tag.split('::');
+    if(parts.length === 2 && parts[0].toLowerCase() === 'wichtigkeit' && WICHTIGKEITEN.includes(parts[1].toLowerCase()) && !hatWichtigkeit){
+      res.wichtigkeit = parts[1].toLowerCase(); hatWichtigkeit = true; continue;
+    }
+    if(parts.length === 2 && parts[0] && parts[1] && parts[0].toLowerCase() !== 'wichtigkeit' && !res.kapitel){
+      res.fach = parts[0]; res.kapitel = parts[1]; res.kapitelNr = kapitelInfo(parts[1]).nr; continue;
+    }
+    if(!res.freieTags.includes(tag)) res.freieTags.push(tag);   // unbekannt -> freier Tag
+  }
+  return res;
+}
+function tagsToString(c){
+  const t = [];
+  if(c.fach && c.kapitel) t.push(`${c.fach}::${c.kapitel}`);
+  else if(c.fach) t.push(c.fach);
+  if(c.wichtigkeit) t.push(`Wichtigkeit::${c.wichtigkeit}`);
+  return [...t, ...(c.freieTags || [])].join(' ');
+}
+
+const looksLikeHeaderRow = r => !!r && /^(frage|fragen|question|front|vorderseite|begriff|wort|term|vokabel)\b/i.test(htmlToPlain(r[0]))
+  && /^(antwort|answer|back|rückseite|bedeutung|definition|übersetzung|lösung)/i.test(htmlToPlain(r[1]));
+
+// Tabellenzeilen -> Karten-Datensätze
+function rowsToRecords(rows, opts = {}){
+  const tc = opts.tagsColumn ? opts.tagsColumn - 1 : -1, records = [], skipped = [];
+  rows.forEach((r, idx) => {
+    if(opts.skipFirst && idx === 0) return;
+    const frage = (r[0] ?? '').trim(), antwort = (r[1] ?? '').trim();
+    if(!frage || !antwort){ skipped.push(idx); return; }
+    const toHtml = s => opts.html ? s : plainToHtml(s);
+    records.push({frage: toHtml(frage), antwort: toHtml(antwort), ...parseTags(tc >= 0 ? r[tc] : '')});
+  });
+  return {records, skipped};
+}
+// Komplette Datei einlesen
+function parseImportFile(text, overrides = {}){
+  const meta = parseHeaders(text);
+  const delimiter = meta.separator ?? guessDelimiter(text);
+  const rows = parseCSV(text, delimiter);
+  const opts = {html: meta.html, tagsColumn: meta.tagsColumn, skipFirst: looksLikeHeaderRow(rows[0]), ...overrides};
+  return {meta: {...meta, delimiter}, rows, opts, ...rowsToRecords(rows, opts)};
+}
+
+// Re-Import: Frage (getrimmt) ist der Schlüssel. Bestehende Karten bekommen neue Antwort/Tags, Lernfortschritt bleibt.
+const frageKey = s => String(s ?? '').trim();
+function importRecords(existing, records, createCard){
+  const byKey = new Map(existing.map(c => [frageKey(c.frage), c]));
+  const st = {neu: 0, aktualisiert: 0, unveraendert: 0};
+  for(const r of records){
+    const k = frageKey(r.frage), c = byKey.get(k);
+    if(!c){ byKey.set(k, createCard(r)); st.neu++; continue; }
+    const changed = c.antwort !== r.antwort || TAG_FIELDS.some(f => JSON.stringify(c[f] ?? null) !== JSON.stringify(r[f] ?? null));
+    if(!changed){ st.unveraendert++; continue; }
+    c.antwort = r.antwort;
+    for(const f of TAG_FIELDS) c[f] = Array.isArray(r[f]) ? [...r[f]] : r[f];
+    st.aktualisiert++;
+  }
+  return st;
+}
+
+// Tag-Baum Fach > Kapitel (sortiert nach Kapitelnummer)
+function buildTagTree(cards){
+  const tree = {};
+  for(const c of cards){
+    if(!c.fach || !c.kapitel) continue;
+    const f = tree[c.fach] ??= {name: c.fach, count: 0, kapitel: {}};
+    f.count++;
+    const k = f.kapitel[c.kapitel] ??= {key: `${c.fach}::${c.kapitel}`, name: c.kapitel, label: kapitelLabel(c.kapitel), nr: c.kapitelNr ?? kapitelInfo(c.kapitel).nr, count: 0};
+    k.count++;
+  }
+  return Object.values(tree).sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    .map(f => ({name: f.name, count: f.count, kapitel: Object.values(f.kapitel).map(k => ({...k, typ: kapitelTyp(k.nr)}))
+      .sort((a, b) => a.nr - b.nr || a.name.localeCompare(b.name, 'de'))}));
+}
+
+// Lernfilter: Fach/Kapitel (Mehrfachauswahl), Wichtigkeit (Mehrfachauswahl), Quelle (alle/vorlesung/reader)
+function matchesFilter(c, f){
+  if(!f) return true;
+  const kap = f.kapitel?.length ? f.kapitel : null, fae = f.faecher?.length ? f.faecher : null;
+  if(kap || fae){
+    const ok = (fae && c.fach && fae.includes(c.fach)) || (kap && c.kapitel && kap.includes(`${c.fach}::${c.kapitel}`));
+    if(!ok) return false;
+  }
+  if(f.wichtigkeit?.length && !f.wichtigkeit.includes(c.wichtigkeit || 'mittel')) return false;
+  if(f.quelle === 'vorlesung' && kapitelTyp(c.kapitelNr) !== 'vorlesung') return false;
+  if(f.quelle === 'reader' && kapitelTyp(c.kapitelNr) !== 'reader') return false;
+  return true;
+}
+const filterActive = f => !!f && !!(f.kapitel?.length || f.faecher?.length || f.wichtigkeit?.length || (f.quelle && f.quelle !== 'alle'));
+
+// Priorisierung neuer Karten: gewichtetes Reißverschlussverfahren (hoch=3 -> dreimal so oft wie niedrig=1).
+// Der Rang wird über ALLE Karten des Stapels (alle = auch bereits gelernte) bestimmt, damit die Mischung
+// über mehrere Lerntage stabil bleibt und nicht bei jedem Aufruf wieder mit "hoch" beginnt.
+function prioOrder(cards, gewichte, alle = cards){
+  const rank = new Map(), groups = {};
+  for(const c of [...alle].sort((a, b) => a.ord - b.ord)) (groups[c.wichtigkeit || 'mittel'] ??= []).push(c);
+  for(const [w, list] of Object.entries(groups)){
+    const g = Math.max(0.01, gewichte?.[w] ?? 1);
+    list.forEach((c, i) => rank.set(c, (i + 0.5) / g));
+  }
+  const key = c => rank.get(c) ?? Infinity;
+  return [...cards].sort((a, b) => key(a) - key(b) || a.ord - b.ord);
+}
+// Intervall-Faktor: hoch -> kürzere, niedrig -> längere Abstände; staerke 0 = aus, 1 = voll (mittel/gewicht)
+const prioFaktor = (w, gewichte, staerke) => Math.pow((gewichte?.mittel || 2) / (gewichte?.[w || 'mittel'] || 2), staerke || 0);
+/* CORE-END ============================================== */
 /* =========================================================
    Konstanten & Speicher
    ========================================================= */
@@ -188,17 +424,38 @@ const LEVELS = [
 const TITLES = ['Keimling 🌱','Sprössling 🌿','Knospe 🌷','Blüte 🌸','Bäumchen 🌳','Wald 🌲','Hügel ⛰️','Gipfel 🏔️','Stern ⭐','Komet ☄️','Galaxie 🌌','Universum 🪐'];
 
 const defaults = () => ({
-  version:1, decks:{}, cards:{}, days:{}, xp:0, seq:0, lastBackup:0,
-  settings:{retention:0.9, newPerDay:20, reviewsPerDay:200, learnSteps:[1,10], relearnSteps:[10], maxIvl:36500, rollover:4, learnAhead:20, theme:'auto'}
+  version:2, decks:{}, cards:{}, days:{}, xp:0, seq:0, lastBackup:0, tagTree:[],
+  filter:{faecher:[], kapitel:[], wichtigkeit:[], quelle:'alle'},
+  settings:{retention:0.9, newPerDay:20, reviewsPerDay:200, learnSteps:[1,10], relearnSteps:[10], maxIvl:36500, rollover:4, learnAhead:20, theme:'auto',
+    prio:{aktiv:true, gewichte:{hoch:3, mittel:2, niedrig:1}, intervall:0.5}}
 });
 let S;
+// Gespeicherten Stand übernehmen und auf das aktuelle Datenmodell bringen
+function hydrate(d){
+  const s = Object.assign(defaults(), d), def = defaults().settings;
+  s.settings = Object.assign(def, d.settings || {});
+  s.settings.prio = Object.assign(defaults().settings.prio, d.settings?.prio || {});
+  s.settings.prio.gewichte = Object.assign(defaults().settings.prio.gewichte, d.settings?.prio?.gewichte || {});
+  s.filter = Object.assign(defaults().filter, d.filter || {});
+  for(const c of Object.values(s.cards)){
+    // v1 -> v2: front/back (Text) -> frage/antwort (HTML) + Tag-Felder
+    if(c.frage === undefined){ c.frage = legacyToHtml(c.front ?? ''); c.antwort = legacyToHtml(c.back ?? ''); delete c.front; delete c.back; }
+    c.fach ??= null; c.kapitel ??= null;
+    c.kapitelNr ??= c.kapitel ? kapitelInfo(c.kapitel).nr : null;
+    c.wichtigkeit = WICHTIGKEITEN.includes(c.wichtigkeit) ? c.wichtigkeit : 'mittel';
+    c.freieTags = Array.isArray(c.freieTags) ? c.freieTags : [];
+  }
+  s.version = 2;
+  s.tagTree = buildTagTree(Object.values(s.cards));
+  return s;
+}
 function load(){
-  try{
-    const raw = localStorage.getItem(KEY);
-    if(raw){ const d = JSON.parse(raw); S = Object.assign(defaults(), d); S.settings = Object.assign(defaults().settings, d.settings||{}); return; }
-  }catch(e){}
+  let raw = null;
+  try{ raw = localStorage.getItem(KEY); if(raw){ S = hydrate(JSON.parse(raw)); return; } }
+  catch(e){ console.error(e); try{ if(raw) localStorage.setItem(KEY + '-defekt-' + Date.now(), raw); }catch(_){} }
   S = defaults();
 }
+const refreshTagTree = () => { S.tagTree = buildTagTree(Object.values(S.cards)); };
 let saveWarned = false;
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }
@@ -213,24 +470,52 @@ const app = $('#app'), dlg = $('#dlg');
 const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
 const pad = n => String(n).padStart(2,'0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-// Erlaubte einfache Formatierung (wie in Anki-Feldern): <b> <i> <u> <sub> <sup> <strong> <em>
-const fmtPlain = s => esc(s).replace(/&lt;(\/?)(b|i|u|sub|sup|strong|em)&gt;/gi, '<$1$2>')
-  .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 // Bilder im Anki-Format: <img src="datei.png">
 const IMG_RE = /<img\b[^>]*?\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi;
 function mediaName(src){ let n = String(src).split(/[\/\\]/).pop(); try{ n = decodeURIComponent(n); }catch(e){} return n.split('?')[0].trim(); }
 function imgRefs(s){ return [...String(s ?? '').matchAll(IMG_RE)].map(m => mediaName(m[1] ?? m[2] ?? m[3])); }
-function fmtText(s){
-  s = String(s ?? ''); let out = '', last = 0;
-  for(const m of s.matchAll(IMG_RE)){
-    out += fmtPlain(s.slice(last, m.index));
-    const n = mediaName(m[1] ?? m[2] ?? m[3]), u = mediaFind(n);
-    out += u ? `<img class="cimg" src="${u}" alt="${esc(n)}" data-a="zoom">` : `<div class="missing">🖼️ Bild fehlt: ${esc(n)}</div>`;
-    last = m.index + m[0].length;
-  }
-  return out + fmtPlain(s.slice(last));
+// HTML sanitisieren: nur <br>, <b>, <i>, <img> (strong/em werden zu b/i, Blöcke zu Zeilenumbrüchen, alles andere fällt weg)
+const SAFE_TAGS = {B:'b', STRONG:'b', I:'i', EM:'i'};
+const DROP_TAGS = new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','TEMPLATE','NOSCRIPT','TITLE','HEAD','LINK','META','FORM','INPUT','BUTTON','SELECT','TEXTAREA','VIDEO','AUDIO']);
+const BLOCK_TAGS = new Set(['DIV','P','LI','TR','H1','H2','H3','H4','H5','H6','UL','OL','TABLE','BLOCKQUOTE','PRE']);
+const htmlParser = new DOMParser();
+function sanitizeHtml(html){
+  const doc = htmlParser.parseFromString(`<body>${html ?? ''}</body>`, 'text/html'), out = [];
+  const walk = node => { for(const n of node.childNodes){
+    if(n.nodeType === 3){ out.push(esc(n.nodeValue)); continue; }
+    if(n.nodeType !== 1 || DROP_TAGS.has(n.tagName)) continue;
+    if(n.tagName === 'BR'){ out.push('<br>'); continue; }
+    if(n.tagName === 'IMG'){
+      const name = mediaName(n.getAttribute('src') || ''), u = name && mediaFind(name);
+      out.push(u ? `<img class="cimg" src="${u}" alt="${esc(name)}" data-a="zoom">` : `<span class="missing">🖼️ Bild fehlt: ${esc(name || '?')}</span>`);
+      continue;
+    }
+    const t = SAFE_TAGS[n.tagName];
+    if(t) out.push(`<${t}>`);
+    walk(n);
+    if(t) out.push(`</${t}>`);
+    if(BLOCK_TAGS.has(n.tagName)) out.push('<br>');
+  }};
+  walk(doc.body);
+  return out.join('').replace(/(<br>\s*){3,}/g, '<br><br>').replace(/^(\s*<br>)+|(<br>\s*)+$/g, '');
 }
-const plainText = s => String(s ?? '').replace(IMG_RE, '🖼️ ').replace(/<[^>]+>/g, '');
+const fmtText = sanitizeHtml;
+const plainText = htmlToPlain;
+// Bearbeiten im Textfeld: <br> <-> Zeilenumbruch, Entities lesbar
+const editDecoder = document.createElement('textarea');
+function htmlToEdit(h){ editDecoder.innerHTML = String(h ?? '').replace(/<br\s*\/?>/gi, '\n'); return editDecoder.value; }
+const editToHtml = t => legacyToHtml(String(t ?? '').trim());
+// Badges für Kapitel / Wichtigkeit / freie Tags
+const hasTags = c => !!(c.kapitel || c.fach || c.freieTags?.length || (c.wichtigkeit && c.wichtigkeit !== 'mittel'));
+function badgesHtml(c, opts = {}){
+  if(!hasTags(c) && !opts.always) return '';
+  const b = [];
+  if(c.kapitel) b.push(`<span class="badge kap" title="${esc(c.fach || '')}">${esc(kapitelLabel(c.kapitel))}</span>`);
+  else if(c.fach) b.push(`<span class="badge kap">${esc(c.fach)}</span>`);
+  b.push(`<span class="badge w-${c.wichtigkeit || 'mittel'}">${esc(c.wichtigkeit || 'mittel')}</span>`);
+  if(opts.free) for(const t of c.freieTags || []) b.push(`<span class="badge free">#${esc(t)}</span>`);
+  return b.join('');
+}
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 const hash = s => { let h = 2166136261; for(const ch of String(s)){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const fmtDate = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -281,7 +566,7 @@ async function mediaDel(names){
   for(const n of names){ URL.revokeObjectURL(mediaURL.get(n)); mediaURL.delete(n); mediaSize.delete(n); }
 }
 function unusedMedia(){
-  const used = new Set(); for(const c of Object.values(S.cards)) for(const n of [...imgRefs(c.front), ...imgRefs(c.back)]) used.add(n.toLowerCase());
+  const used = new Set(); for(const c of Object.values(S.cards)) for(const n of [...imgRefs(c.frage), ...imgRefs(c.antwort)]) used.add(n.toLowerCase());
   return [...mediaURL.keys()].filter(k => !used.has(k.toLowerCase()));
 }
 const fmtMB = b => num(b/1048576) + ' MB';
@@ -317,7 +602,11 @@ async function unzip(file){
    D = Schwierigkeit (1–10), R = Abrufwahrscheinlichkeit
    ========================================================= */
 const retr = (t,s) => Math.pow(1 + FACTOR*t/s, DECAY);
-const ivlFor = s => clamp(Math.round(s/FACTOR*(Math.pow(S.settings.retention, 1/DECAY) - 1)), 1, S.settings.maxIvl);
+// Wichtigkeit verkürzt/verlängert die Abstände (Einstellung „Priorisierung“)
+function ivlFor(s, c){
+  const p = S.settings.prio, f = p.aktiv ? prioFaktor(c?.wichtigkeit, p.gewichte, p.intervall) : 1;
+  return clamp(Math.round(s/FACTOR*(Math.pow(S.settings.retention, 1/DECAY) - 1) * f), 1, S.settings.maxIvl);
+}
 const initS = g => Math.max(W[g-1], 0.1);
 const initD = g => clamp(W[4] - Math.exp(W[5]*(g-1)) + 1, 1, 10);
 function nextD(d,g){ const dp = d + (-W[6]*(g-3))*(10-d)/9; return clamp(W[7]*initD(4) + (1-W[7])*dp, 1, 10); }
@@ -328,7 +617,7 @@ const shortS = (s,g) => s*Math.exp(W[17]*(g-3+W[18]));
 function fuzz(ivl, seed){ if(ivl < 3) return ivl; const f = Math.max(1, Math.round(ivl*0.05)); return ivl + (hash(seed) % (2*f+1)) - f; }
 
 function learnStep(n, g, steps, step, stateName, now){
-  const grad = () => { n.state = 'review'; n.step = 0; n.ivl = ivlFor(n.s); };
+  const grad = () => { n.state = 'review'; n.step = 0; n.ivl = ivlFor(n.s, n); };
   if(!steps.length || g === 4) return grad();
   if(g === 1){ n.state = stateName; n.step = 0; n.due = now + steps[0]*MIN; return; }
   if(g === 2){ n.state = stateName; n.step = step;
@@ -343,7 +632,7 @@ function preview(c, now){
   const st = S.settings, out = {};
   const elapsed = c.last ? Math.max(0, (now - c.last)/DAY) : 0;
   for(let g = 1; g <= 4; g++){
-    const n = {...c, reps: c.reps + 1, last: now, ivl: 0};
+    const n = {...c, reps: c.reps + 1, last: now, ivl: 0, again: (c.again || 0) + (g === 1 ? 1 : 0)};
     if(c.state === 'new'){
       n.s = initS(g); n.d = initD(g);
       learnStep(n, g, st.learnSteps, 0, 'learning', now);
@@ -358,8 +647,8 @@ function preview(c, now){
       if(g === 1){
         n.s = forgetS(c.d, c.s, r); n.lapses = (c.lapses||0) + 1;
         if(st.relearnSteps.length){ n.state = 'relearning'; n.step = 0; n.due = now + st.relearnSteps[0]*MIN; }
-        else { n.state = 'review'; n.ivl = ivlFor(n.s); }
-      } else { n.s = recallS(c.d, c.s, r, g); n.state = 'review'; n.ivl = ivlFor(n.s); }
+        else { n.state = 'review'; n.ivl = ivlFor(n.s, n); }
+      } else { n.s = recallS(c.d, c.s, r, g); n.state = 'review'; n.ivl = ivlFor(n.s, n); }
     }
     out[g] = n;
   }
@@ -402,7 +691,7 @@ function counts(deckIds, now = Date.now()){
   const today = dayKey(now), per = {};
   for(const id of deckIds) per[id] = {n:0, l:0, r:0};
   for(const c of Object.values(S.cards)){
-    const p = per[c.deck]; if(!p) continue;
+    const p = per[c.deck]; if(!p || !matchesFilter(c, S.filter)) continue;
     if(c.state === 'new') p.n++;
     else if(c.state === 'review'){ if(dayKey(c.due) <= today) p.r++; }
     else if(dayKey(c.due) <= today) p.l++;
@@ -416,7 +705,7 @@ function getNext(deckIds, now){
   const today = dayKey(now), set = new Set(deckIds);
   const lrnNow = [], lrnLater = [], revs = {}, news = {};
   for(const c of Object.values(S.cards)){
-    if(!set.has(c.deck)) continue;
+    if(!set.has(c.deck) || !matchesFilter(c, S.filter)) continue;
     if(c.state === 'new') (news[c.deck] ??= []).push(c);
     else if(c.state === 'review'){ if(dayKey(c.due) <= today) (revs[c.deck] ??= []).push(c); }
     else if(c.due <= now) lrnNow.push(c);
@@ -428,7 +717,9 @@ function getNext(deckIds, now){
     // Wiederholungen: die am meisten gefährdeten (niedrigste Abrufwahrscheinlichkeit) zuerst
     const rv = (revs[d]||[]).sort((a,b) => retr((now-a.last)/DAY, a.s) - retr((now-b.last)/DAY, b.s));
     R.push(...rv.slice(0, revLeft(d, today)));
-    N.push(...(news[d]||[]).sort((a,b) => a.ord - b.ord).slice(0, newLeft(d, today)));
+    // neue Karten: nach Wichtigkeit gewichtet (hoch häufiger) oder in Import-Reihenfolge
+    const nw = S.settings.prio.aktiv ? prioOrder(news[d] || [], S.settings.prio.gewichte, deckCards(d)) : (news[d] || []).sort((a,b) => a.ord - b.ord);
+    N.push(...nw.slice(0, newLeft(d, today)));
   }
   if(R.length && N.length){
     // Neue Karten gleichmäßig zwischen die Wiederholungen mischen
@@ -546,6 +837,7 @@ function vHome(){
   const backupOld = nCards > 0 && Date.now() - (S.lastBackup || 0) > 14*DAY;
   return `<div class="wrap">
     <header class="top"><h1>Hallo Maya 👋</h1>
+      <button class="icon" data-a="filter" aria-label="Lernfilter">🎯</button>
       <button class="icon" data-a="stats" aria-label="Statistik">📊</button>
       <button class="icon" data-a="settings" aria-label="Einstellungen">⚙️</button></header>
     <section class="panel player">
@@ -557,6 +849,7 @@ function vHome(){
           <span class="chip">⏱️ ${Math.round((td?.secs || 0)/60)} Min</span></div></div>
     </section>
     ${backupOld ? `<div class="note">💾 Tipp: Sichere deinen Lernstand regelmäßig. <a href="#" data-a="backup">Jetzt Backup speichern</a></div>` : ''}
+    ${filterNote()}
     ${decks.length ? `
       <button class="btn primary block big" data-a="studyAll" ${all.total ? '' : 'disabled'} style="margin-bottom:18px">
         ${all.total ? `Alles lernen · ${all.total} Karten` : 'Für heute alles erledigt 🎉'}</button>
@@ -588,6 +881,7 @@ function vDeck(){
         <div><div class="c-due" style="font-size:30px;font-weight:800">${k.r}</div><div class="small muted">Wiederholen</div></div></div>
       <button class="btn primary block big" data-a="study" data-id="${d.id}" ${k.total ? '' : 'disabled'}>${k.total ? 'Jetzt lernen' : 'Für heute fertig 🎉'}</button>
       ${!k.n && newAvail ? `<button class="btn block" style="margin-top:10px" data-a="moreNew" data-id="${d.id}">+10 neue Karten für heute</button>` : ''}
+      <button class="btn block" style="margin-top:10px" data-a="filter">🎯 ${filterActive(S.filter) ? 'Filter: ' + esc(filterSummary(S.filter)) : 'Lernfilter (Kapitel, Wichtigkeit)'}</button>
     </section>
     <section class="panel"><h3>Wissensstand · ${cs.length} Karten</h3>${mbar(L)}${legend(L)}</section>
     <div class="grid2">
@@ -623,9 +917,10 @@ function vStudy(){
   const names = ['', 'Nochmal', 'Schwer', 'Gut', 'Einfach'];
   return `<div class="study">${top}
     <div class="stage"><div class="card" data-a="reveal">
-      <div class="tag"><i class="dot" style="background:${LEVELS[lv].c}"></i>${LEVELS[lv].n}${c.leech ? ' · 🐌' : ''}</div>
-      <div class="q">${fmtText(c.front)}</div>
-      ${sess.revealed ? `<hr><div class="a">${fmtText(c.back)}</div>` : ''}
+      <div class="cardhead"><span class="lvl"><i class="dot" style="background:${LEVELS[lv].c}"></i>${LEVELS[lv].n}${c.leech ? ' · 🐌' : ''}</span>
+        <span class="spacer"></span>${badgesHtml(c)}</div>
+      <div class="q">${fmtText(c.frage)}</div>
+      ${sess.revealed ? `<hr><div class="a">${fmtText(c.antwort)}</div>` : ''}
     </div></div>
     <div class="answer-bar">${sess.revealed
       ? `<div class="rate">${[1,2,3,4].map(g => `<button class="r${g}" data-a="rate" data-g="${g}">${names[g]}<small>${fmtIvl(pv[g], now)}</small></button>`).join('')}</div>`
@@ -638,17 +933,18 @@ function vBrowse(){
   return `<div class="wrap">
     <header class="top"><button class="icon" data-a="back" aria-label="Zurück">←</button><h1>${d ? esc(d.name) : 'Alle Karten'}</h1>
       ${d ? `<button class="icon" data-a="addCard" data-id="${d.id}" aria-label="Karte hinzufügen">＋</button>` : ''}</header>
-    <input class="search" id="q" type="search" placeholder="Suchen …" value="${esc(view.q || '')}" autocomplete="off">
+    <input class="search" id="q" type="search" placeholder="Suchen (Text, Kapitel, Tags) …" value="${esc(view.q || '')}" autocomplete="off">
     <div class="panel" style="padding:4px 14px" id="list"></div></div>`;
 }
 function renderBrowseList(){
   const q = (view.q || '').toLowerCase();
   let cs = (view.id ? deckCards(view.id) : Object.values(S.cards)).sort((a,b) => a.ord - b.ord);
-  if(q) cs = cs.filter(c => (c.front + ' ' + c.back).toLowerCase().includes(q));
+  if(q) cs = cs.filter(c => (htmlToPlain(c.frage) + ' ' + htmlToPlain(c.antwort) + ' ' + tagsToString(c) + ' ' + kapitelLabel(c.kapitel)).toLowerCase().includes(q));
   const shown = cs.slice(0, 300);
   $('#list').innerHTML = shown.length ? shown.map(c => { const lv = cardLevel(c);
     return `<button class="item" data-a="editCard" data-id="${c.id}"><i class="dot" style="background:${LEVELS[lv].c}" title="${LEVELS[lv].n}"></i>
-      <div class="t"><div><b>${esc(plainText(c.front))}</b></div><div class="muted small">${esc(plainText(c.back))}</div></div>
+      <div class="t"><div><b>${esc(plainText(c.frage))}</b></div><div class="muted small">${esc(plainText(c.antwort))}</div>
+        ${hasTags(c) ? `<div class="badges">${badgesHtml(c, {free: true})}</div>` : ''}</div>
       <div class="meta">${dueText(c)}${c.leech ? '<br>🐌' : ''}</div></button>`; }).join('')
     + (cs.length > 300 ? `<p class="muted small">… und ${cs.length - 300} weitere. Nutze die Suche.</p>` : '')
     : '<p class="muted">Keine Karten gefunden.</p>';
@@ -685,6 +981,7 @@ function vStats(){
     <section class="panel"><h3>Lernaktivität</h3><div class="heat">${heat}</div></section>
     <section class="panel"><h3>Fällig in den nächsten 14 Tagen</h3>
       <div class="bars">${fc.map((n,i) => `<div><span>${n || ''}</span><b style="height:${n/fmax*85}%"></b><span>${i === 0 ? 'heute' : i === 1 ? 'mo.' : '+' + i}</span></div>`).join('')}</div></section>
+    ${tagStatsHtml(all)}
     <section class="panel"><h3>Wissensstand · ${all.length} Karten</h3>${mbar(L)}${legend(L)}
       <p class="small muted" style="margin-bottom:0">Das Level einer Karte richtet sich nach ihrer Gedächtnis-Stabilität: <b>Frisch</b> &lt; 1 Woche, <b>Sicher</b> &lt; 3 Wochen, <b>Gefestigt</b> &lt; 3 Monate, <b>Gemeistert</b> ≥ 3 Monate.</p></section>
   </div>`;
@@ -705,6 +1002,15 @@ function vSettings(){
       <label class="f"><span>Neuer Tag beginnt um (Uhr)</span><input class="inp" id="s-ro" type="number" min="0" max="12" value="${st.rollover}"></label>
       <label class="f"><span>Darstellung</span><select class="inp" id="s-theme">
         ${[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([v,n]) => `<option value="${v}" ${st.theme === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <h3 style="margin-top:22px">Priorisierung nach Wichtigkeit</h3>
+      <label class="check"><input type="checkbox" id="s-pa" ${st.prio.aktiv ? 'checked' : ''}> Wichtige Karten bevorzugen</label>
+      <div class="grid3">${WICHTIGKEITEN.map(w => `<label class="f"><span><span class="badge w-${w}">${w}</span> Gewicht</span>
+        <input class="inp" id="s-pw-${w}" type="number" min="0.5" max="10" step="0.5" value="${st.prio.gewichte[w]}"></label>`).join('')}</div>
+      <label class="f"><span>Einfluss auf die Abstände: <b id="piv">${Math.round(st.prio.intervall*100)} %</b></span>
+        <input type="range" id="s-pi" min="0" max="100" step="10" value="${Math.round(st.prio.intervall*100)}">
+        <span class="small muted" style="font-weight:400">Die Gewichte legen fest, wie oft neue Karten einer Stufe drankommen (3 : 2 : 1 = „hoch“ dreimal so oft wie „niedrig“).
+        Der Einfluss verkürzt die Wiederholungsabstände für „hoch“ und verlängert sie für „niedrig“ – aktuell
+        ×${num(prioFaktor('hoch', st.prio.gewichte, st.prio.intervall), 2)} bzw. ×${num(prioFaktor('niedrig', st.prio.gewichte, st.prio.intervall), 2)}. 0 % = Abstände unverändert.</span></label>
       <button class="btn primary" data-a="saveSettings">Speichern</button>
     </section>
     <section class="panel"><h3>Datensicherung</h3>
@@ -718,18 +1024,101 @@ function vSettings(){
     <section class="panel small muted"><h3>So funktioniert's</h3>
       <p>Die App plant Wiederholungen mit <b>FSRS</b>, dem modernen Algorithmus, den auch Anki verwendet. Für jede Karte wird geschätzt, wie stabil die Erinnerung ist und wie schwierig die Karte für dich ist. Die nächste Wiederholung kommt genau dann, wenn du sie sonst wahrscheinlich vergessen würdest – so lernst du mit möglichst wenig Aufwand möglichst dauerhaft.</p>
       <p><b>Nochmal</b> = nicht gewusst · <b>Schwer</b> = mit Mühe · <b>Gut</b> = gewusst · <b>Einfach</b> = sofort gewusst. Sei ehrlich – das macht die Planung besser.</p>
-      <p><b>Import:</b> CSV mit <code>Frage;Antwort</code>. Bilder wie bei Anki per <code>&lt;img src="Bild.png"&gt;</code> im Feld – die Bilddateien einfach zusammen mit der CSV auswählen oder alles als ZIP importieren. Fehlende Bilder können jederzeit nachgeladen werden. Tippe auf ein Bild, um es groß anzuzeigen.</p>
+      <p><b>Import:</b> CSV mit <code>Frage;Antwort;Tags</code>. Kopfzeilen wie bei Anki (<code>#separator:Semicolon</code>, <code>#html:true</code>, <code>#tags column:3</code>) werden ausgewertet. Tags: <code>Ing2::01_Kapitel Wichtigkeit::hoch</code> – weitere Tags bleiben als freie Tags erhalten. Ein erneuter Import derselben Datei aktualisiert Antworten und Tags, ohne den Lernfortschritt zu verlieren.</p>
+      <p><b>Bilder:</b> wie bei Anki per <code>&lt;img src="Bild.png"&gt;</code> im Feld – die Bilddateien einfach zusammen mit der CSV auswählen oder alles als ZIP importieren. Fehlende Bilder können jederzeit nachgeladen werden. Tippe auf ein Bild, um es groß anzuzeigen.</p>
       <p>Tastatur: Leertaste = Antwort zeigen / Gut, 1–4 = Bewertung, Z = Rückgängig.</p></section>
   </div>`;
+}
+
+/* =========================================================
+   Lernfilter
+   ========================================================= */
+const QUELLEN = [['alle', 'Alle'], ['vorlesung', 'Nur Vorlesung'], ['reader', 'Nur Reader']];
+function filterSummary(f){
+  const parts = [];
+  if(f.quelle && f.quelle !== 'alle') parts.push(f.quelle === 'vorlesung' ? 'nur Vorlesung' : 'nur Reader');
+  if(f.faecher?.length) parts.push(f.faecher.join(', '));
+  if(f.kapitel?.length) parts.push(f.kapitel.length === 1 ? kapitelLabel(f.kapitel[0].split('::')[1]) : `${f.kapitel.length} Kapitel`);
+  if(f.wichtigkeit?.length) parts.push(f.wichtigkeit.join('/'));
+  return parts.join(' · ');
+}
+function filterNote(){
+  if(!filterActive(S.filter)) return '';
+  const n = Object.values(S.cards).filter(c => matchesFilter(c, S.filter)).length;
+  return `<div class="note row">🎯 <span><b>Filter aktiv:</b> ${esc(filterSummary(S.filter))} · ${n} Karten</span><span class="spacer"></span>
+    <a href="#" data-a="filter">ändern</a> <a href="#" data-a="filterReset">aus</a></div>`;
+}
+function filterDialog(){
+  const f = S.filter, tree = S.tagTree;
+  dlg.innerHTML = `<h2>🎯 Lernfilter</h2>
+    <p class="small muted">Gilt beim Lernen in allen Stapeln, bis du ihn ausschaltest. Keine Auswahl = alles.</p>
+    <h3>Quelle</h3><div class="seg">${QUELLEN.map(([v,n]) => `<label><input type="radio" name="f-q" value="${v}" ${(f.quelle || 'alle') === v ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
+    <h3 style="margin-top:16px">Wichtigkeit</h3><div class="seg">${WICHTIGKEITEN.map(w => `<label><input type="checkbox" name="f-w" value="${w}" ${f.wichtigkeit.includes(w) ? 'checked' : ''}><span class="w-${w}">${w}</span></label>`).join('')}</div>
+    <h3 style="margin-top:16px">Kapitel</h3>
+    ${tree.length ? tree.map(fa => { const all = f.faecher.includes(fa.name);
+      return `<div class="ftree"><label class="check"><input type="checkbox" name="f-fach" value="${esc(fa.name)}" ${all ? 'checked' : ''}><b>${esc(fa.name)}</b><span class="muted small">${fa.count} Karten</span></label>
+        ${fa.kapitel.map(k => `<label class="check kap"><input type="checkbox" name="f-kap" data-fach="${esc(fa.name)}" value="${esc(k.key)}" ${all || f.kapitel.includes(k.key) ? 'checked' : ''}>
+          <span>${esc(k.label)}</span><span class="muted small">${k.count}</span></label>`).join('')}</div>`; }).join('')
+      : '<p class="muted small">Noch keine Kapitel-Tags vorhanden. Importiere eine CSV mit Tag-Spalte oder lege Tags beim Bearbeiten einer Karte an.</p>'}
+    <p class="small" id="f-count"></p>
+    <div class="row" style="margin-top:8px"><button class="btn" data-a="filterReset">Ausschalten</button><span class="spacer"></span>
+      <button class="btn" data-a="dlgClose">Abbrechen</button><button class="btn primary" data-a="filterApply">Übernehmen</button></div>`;
+  dlg.showModal(); updFilterCount();
+}
+function readFilterForm(){
+  const f = {quelle: dlg.querySelector('[name=f-q]:checked')?.value || 'alle',
+    wichtigkeit: [...dlg.querySelectorAll('[name=f-w]:checked')].map(x => x.value), faecher: [], kapitel: []};
+  for(const fa of S.tagTree){
+    const boxes = [...dlg.querySelectorAll('[name=f-kap]')].filter(b => b.dataset.fach === fa.name), on = boxes.filter(b => b.checked);
+    if(on.length && on.length === boxes.length) f.faecher.push(fa.name); else f.kapitel.push(...on.map(b => b.value));
+  }
+  return f;
+}
+function updFilterCount(){
+  const el = $('#f-count'); if(!el) return;
+  const f = readFilterForm(), cs = Object.values(S.cards).filter(c => matchesFilter(c, f));
+  el.innerHTML = `→ <b>${cs.length}</b> Karten passen (${cs.filter(c => c.state === 'new').length} davon neu)`;
+}
+
+/* =========================================================
+   Statistik je Kapitel und Wichtigkeit
+   ========================================================= */
+function groupStats(cards){
+  const n = cards.length, gelernt = cards.filter(c => c.state === 'review').length;
+  const reps = cards.reduce((a,c) => a + (c.reps || 0), 0), falsch = cards.reduce((a,c) => a + (c.again ?? c.lapses ?? 0), 0);
+  return {n, gelernt: n ? gelernt / n : 0, fehler: reps ? falsch / reps : null, L: levelDist(cards)};
+}
+function statRow(label, cards, extra = ''){
+  const g = groupStats(cards);
+  return `<div class="srow"><div class="sl">${extra}<span>${label}</span></div>
+    <div class="sn">${g.n}</div>
+    <div class="sg"><div class="pbar"><i style="width:${g.gelernt*100}%"></i></div><span>${Math.round(g.gelernt*100)} %</span></div>
+    <div class="sf ${g.fehler > 0.3 ? 'bad' : ''}">${g.fehler == null ? '–' : Math.round(g.fehler*100) + ' %'}</div></div>`;
+}
+function tagStatsHtml(all){
+  const tagged = all.filter(hasTags); if(!tagged.length) return '';
+  const head = `<div class="srow shead"><div class="sl"></div><div class="sn">Karten</div><div class="sg">Gelernt</div><div class="sf">Fehler&shy;quote</div></div>`;
+  const byW = WICHTIGKEITEN.map(w => statRow(w, all.filter(c => (c.wichtigkeit || 'mittel') === w), `<i class="dot w-${w}"></i>`)).join('');
+  const byK = S.tagTree.map(fa => {
+    const fcards = all.filter(c => c.fach === fa.name);
+    return statRow(`<b>${esc(fa.name)}</b>`, fcards) + fa.kapitel.map(k =>
+      statRow(esc(k.label), fcards.filter(c => c.kapitel === k.name), `<span class="kt ${k.typ}">${k.typ === 'reader' ? 'R' : k.typ === 'vorlesung' ? 'V' : '·'}</span>`)).join('');
+  }).join('');
+  return `<section class="panel"><h3>Nach Wichtigkeit</h3><div class="stbl">${head}${byW}</div></section>
+    ${byK ? `<section class="panel"><h3>Nach Kapitel</h3><div class="stbl">${head}${byK}</div>
+      <p class="small muted" style="margin-bottom:0"><b>Gelernt</b> = Anteil der Karten, die die Lernphase abgeschlossen haben. <b>Fehlerquote</b> = Anteil der Antworten mit „Nochmal“. V = Vorlesung, R = Reader.</p></section>` : ''}`;
 }
 
 /* =========================================================
    Karten & Stapel
    ========================================================= */
 function newDeck(name){ const id = uid(); S.decks[id] = {id, name: name.trim() || 'Neuer Stapel', created: Date.now()}; return id; }
-function addCard(deck, front, back, ord){
+function addCard(deck, frage, antwort, ord, tags = {}){
   const id = uid(); S.seq++;
-  S.cards[id] = {id, deck, front, back, state:'new', step:0, due:0, s:0, d:0, ivl:0, reps:0, lapses:0, last:0, created: Date.now(), ord: ord ?? S.seq};
+  S.cards[id] = {id, deck, frage, antwort,
+    fach: tags.fach ?? null, kapitel: tags.kapitel ?? null, kapitelNr: tags.kapitelNr ?? null,
+    wichtigkeit: WICHTIGKEITEN.includes(tags.wichtigkeit) ? tags.wichtigkeit : 'mittel', freieTags: [...(tags.freieTags || [])],
+    state:'new', step:0, due:0, s:0, d:0, ivl:0, reps:0, lapses:0, again:0, last:0, created: Date.now(), ord: ord ?? S.seq};
   return id;
 }
 function resetCard(c){ Object.assign(c, {state:'new', step:0, due:0, s:0, d:0, ivl:0, reps:0, lapses:0, last:0, leech:false}); }
@@ -765,15 +1154,40 @@ async function insertImages(files){
   ta.value = before + ins + after; ta.dataset.pos = before.length + ins.length;
   updThumbs(); toast(list.length > 1 ? `${list.length} Bilder eingefügt` : 'Bild eingefügt');
 }
+// Tag-Eingabe im Kartendialog (Fach, Kapitel, Wichtigkeit, freie Tags)
+let lastTags = {};
+function tagFieldsHtml(t){
+  const faecher = S.tagTree.map(f => f.name), kaps = S.tagTree.flatMap(f => f.kapitel.map(k => k.name));
+  const w = t?.wichtigkeit || 'mittel';
+  return `<div class="tagbox"><h3>Tags</h3>
+    <div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
+      <label class="f"><span>Fach</span><input class="inp" id="c-fach" list="dl-fach" value="${esc(t?.fach || '')}" placeholder="z. B. Ing2" autocapitalize="off"></label>
+      <label class="f"><span>Kapitel</span><input class="inp" id="c-kap" list="dl-kap" value="${esc(t?.kapitel || '')}" placeholder="z. B. 01_Verschiebungsmessungen" autocapitalize="off"></label></div>
+    <div class="f"><span class="lbl">Wichtigkeit</span><div class="seg">${WICHTIGKEITEN.map(x =>
+      `<label><input type="radio" name="c-w" value="${x}" ${x === w ? 'checked' : ''}><span class="w-${x}">${x}</span></label>`).join('')}</div></div>
+    <label class="f"><span>Weitere Tags <span class="muted small" style="font-weight:400">(durch Leerzeichen getrennt)</span></span>
+      <input class="inp" id="c-tags" value="${esc((t?.freieTags || []).join(' '))}" placeholder="z. B. Klausur2025" autocapitalize="off"></label>
+    <datalist id="dl-fach">${faecher.map(f => `<option value="${esc(f)}">`).join('')}</datalist>
+    <datalist id="dl-kap">${kaps.map(k => `<option value="${esc(k)}">${esc(kapitelLabel(k))}</option>`).join('')}</datalist></div>`;
+}
+function readTagFields(){
+  let fach = $('#c-fach').value.trim().replace(/\s+/g, '_'), kap = $('#c-kap').value.trim().replace(/\s+/g, '_');
+  if(kap.includes('::')) [fach, kap] = kap.split('::');            // ganzer Tag ins Kapitelfeld getippt
+  if(kap && !fach) fach = S.tagTree[0]?.name || 'Allgemein';
+  const freieTags = [...new Set($('#c-tags').value.split(/\s+/).map(x => x.replace(/^#/, '')).filter(Boolean))];
+  return {fach: fach || null, kapitel: kap || null, kapitelNr: kap ? kapitelInfo(kap).nr : null,
+    wichtigkeit: dlg.querySelector('[name=c-w]:checked')?.value || 'mittel', freieTags};
+}
 function cardDialog(card, deckId){
   const decks = Object.values(S.decks).sort((a,b) => a.name.localeCompare(b.name, 'de'));
   const cur = card ? card.deck : deckId;
   dlg.innerHTML = `<h2>${card ? 'Karte bearbeiten' : 'Neue Karte'}</h2>
-    <label class="f"><span>Frage (Vorderseite)</span><textarea class="inp" id="c-f">${esc(card?.front || '')}</textarea></label>
-    <label class="f" style="margin-bottom:8px"><span>Antwort (Rückseite)</span><textarea class="inp" id="c-b">${esc(card?.back || '')}</textarea></label>
+    <label class="f"><span>Frage (Vorderseite)</span><textarea class="inp" id="c-f">${esc(htmlToEdit(card?.frage))}</textarea></label>
+    <label class="f" style="margin-bottom:8px"><span>Antwort (Rückseite)</span><textarea class="inp" id="c-b">${esc(htmlToEdit(card?.antwort))}</textarea></label>
     <div class="imgtools"><button class="btn" style="min-height:40px" data-a="insertImg">🖼️ Bild einfügen</button>
       <span class="small muted">aus Fotos/Dateien – oder ein kopiertes Bild ins Antwortfeld einsetzen</span></div>
-    <div class="thumbs" id="c-thumbs">${thumbsHtml(card?.back || '')}</div>
+    <div class="thumbs" id="c-thumbs">${thumbsHtml(card?.antwort || '')}</div>
+    ${tagFieldsHtml(card || lastTags)}
     <label class="f"><span>Stapel</span><select class="inp" id="c-d">${decks.map(d => `<option value="${d.id}" ${d.id === cur ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
     ${card ? `<p class="small muted">Level: ${LEVELS[cardLevel(card)].n} · ${card.reps}× gelernt · ${card.lapses}× vergessen · ${dueText(card)}</p>` : '<label class="check"><input type="checkbox" id="c-rev"> Auch umgekehrt lernen (Antwort → Frage)</label>'}
     <div class="row" style="margin-top:8px">
@@ -791,69 +1205,51 @@ async function readFileText(file){
   try{ return new TextDecoder('utf-8', {fatal: true}).decode(buf).replace(/^﻿/, ''); }
   catch(e){ return new TextDecoder('windows-1252').decode(buf); } // z. B. Excel-CSV unter Windows
 }
-function detectDelim(text){
-  const m = text.match(/^#separator:(\w+)/mi);
-  if(m) return ({tab:'\t', semicolon:';', comma:',', pipe:'|', space:' '})[m[1].toLowerCase()] || ';';
-  const first = text.split(/\r?\n/).find(l => l.trim() && !l.startsWith('#')) || '';
-  let best = ';', bc = 0;
-  for(const d of [';','\t',',','|']){ let n = 0, q = false; for(const ch of first){ if(ch === '"') q = !q; else if(!q && ch === d) n++; } if(n > bc){ bc = n; best = d; } }
-  return best;
-}
-function parseCSV(text, delim){
-  const rows = []; let row = [], f = '', q = false, i = 0;
-  while(i < text.length){
-    const ch = text[i];
-    if(q){ if(ch === '"'){ if(text[i+1] === '"'){ f += '"'; i += 2; continue; } q = false; i++; continue; } f += ch; i++; continue; }
-    if(ch === '"' && f.trim() === ''){ q = true; f = ''; i++; continue; }
-    if(ch === delim){ row.push(f); f = ''; i++; continue; }
-    if(ch === '\r'){ i++; continue; }
-    if(ch === '\n'){ row.push(f); rows.push(row); row = []; f = ''; i++; continue; }
-    f += ch; i++;
-  }
-  if(f !== '' || row.length){ row.push(f); rows.push(row); }
-  return rows;
-}
-const htmlDecoder = document.createElement('textarea');
-function cleanCell(s){
-  s = s.replace(/<br\s*\/?>/gi, '\n');
-  if(/<\/?[a-z][^>]*>/i.test(s)){
-    // Bilder vereinheitlichen, einfache Formatierung behalten, übrige HTML-Tags entfernen
-    s = s.replace(IMG_RE, (m, a, b, c) => `\u0001${mediaName(a ?? b ?? c)}\u0002`)
-         .replace(/<\/(div|p|li)>/gi, '\n')
-         .replace(/<(?!\/?(?:b|i|u|sub|sup|strong|em)>)[^>]+>/gi, '')
-         .replace(/\u0001([^\u0002]*)\u0002/g, (m, n) => `<img src="${n}">`);
-  }
-  if(/&[#a-z0-9]+;/i.test(s)){ htmlDecoder.innerHTML = s; s = htmlDecoder.value; }
-  return s.replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-}
 let pendingImport = null;
 function syncImport(){ // Dialog-Eingaben in pendingImport übernehmen (vor Neuaufbau)
   const p = pendingImport; if(!p || !$('#i-deck')) return;
   const sel = $('#i-deck').value; p.deck = sel === '__new' ? null : sel; p.name = $('#i-name').value;
-  p.header = $('#i-head').checked; p.rev = $('#i-rev').checked; p.shuf = $('#i-shuf').checked;
+  p.opts.skipFirst = $('#i-head').checked; p.opts.html = $('#i-html').checked;
+  p.rev = $('#i-rev').checked; p.shuf = $('#i-shuf').checked;
+}
+// Datensätze für den Import (optional zusätzlich umgekehrt)
+function importSet(p){
+  const recs = rowsToRecords(p.rows, p.opts).records;
+  return p.rev ? recs.flatMap(r => [r, {...r, frage: r.antwort, antwort: r.frage, freieTags: [...r.freieTags]}]) : recs;
 }
 function importDialog(){
   const p = pendingImport, decks = Object.values(S.decks).sort((a,b) => a.name.localeCompare(b.name, 'de'));
-  const rows = p.header ? p.rows.slice(1) : p.rows;
-  const dn = {';':'Semikolon', '\t':'Tab', ',':'Komma', '|':'Senkrechtstrich', ' ':'Leerzeichen'}[p.delim];
-  const refs = [...new Set(rows.flatMap(r => [...imgRefs(r[0]), ...imgRefs(r[1])]))];
+  const {records, skipped} = rowsToRecords(p.rows, p.opts);
+  // Vorschau, was passiert (auf Kopien, ändert nichts)
+  const plan = importRecords(p.deck ? deckCards(p.deck).map(c => ({...c})) : [], importSet(p), r => ({...r}));
+  const refs = [...new Set(records.flatMap(r => [...imgRefs(r.frage), ...imgRefs(r.antwort)]))];
   const missing = refs.filter(n => !mediaFind(n));
+  const tree = buildTagTree(records), wc = {hoch: 0, mittel: 0, niedrig: 0};
+  for(const r of records) wc[r.wichtigkeit]++;
+  const nFree = new Set(records.flatMap(r => r.freieTags)).size;
   dlg.innerHTML = `<h2>Karten importieren</h2>
-    <p class="small muted">${esc(p.file)} · ${rows.length} Karten erkannt · Trennzeichen: ${dn}${p.skipped ? ` · ${p.skipped} Zeilen ohne Antwort übersprungen` : ''}</p>
-    <table class="prev">${rows.slice(0,4).map(r => `<tr><td>${esc(plainText(r[0]))}</td><td>${esc(plainText(r[1]))}</td></tr>`).join('')}</table>
+    <p class="small muted">${esc(p.file)} · ${records.length} Karten · Trennzeichen: ${esc(SEP_LABEL[p.meta.delimiter] || p.meta.delimiter)}
+      · ${p.meta.tagsColumn ? `Tags aus Spalte ${p.meta.tagsColumn}` : 'keine Tag-Spalte'}${skipped.length ? ` · ${skipped.length} Zeilen ohne Frage/Antwort übersprungen` : ''}</p>
+    <table class="prev">${records.slice(0,3).map(r => `<tr><td>${esc(htmlToPlain(r.frage))}</td><td>${esc(htmlToPlain(r.antwort))}</td><td class="b">${badgesHtml(r)}</td></tr>`).join('')}</table>
+    ${p.meta.tagsColumn ? `<p class="small">🏷️ ${tree.reduce((a,f) => a + f.kapitel.length, 0)} Kapitel${tree.length ? ` (${tree.map(f => esc(f.name)).join(', ')})` : ''}
+      · Wichtigkeit: <span class="badge w-hoch">${wc.hoch} hoch</span> <span class="badge w-mittel">${wc.mittel} mittel</span> <span class="badge w-niedrig">${wc.niedrig} niedrig</span>${nFree ? ` · ${nFree} weitere Tags` : ''}</p>` : ''}
     ${refs.length ? `<p class="imgstat ${missing.length ? 'warn' : ''}">🖼️ ${refs.length - missing.length} von ${refs.length} Bildern vorhanden
-      ${missing.length ? `<br><span class="small">Fehlt: ${missing.slice(0,4).map(esc).join(', ')}${missing.length > 4 ? ` … (+${missing.length - 4})` : ''}</span>
-      <br><button class="btn" style="margin-top:8px;min-height:40px" data-a="addImages">Bilder auswählen</button>
-      <span class="small muted">&nbsp;oder später nachladen</span>` : ''}</p>` : ''}
+      ${missing.length ? `<br><span class="small">Fehlt: ${missing.slice(0,4).map(esc).join(', ')}${missing.length > 4 ? ` … (+${missing.length - 4})` : ''}</span>` : ''}
+      <br><button class="btn" style="margin-top:8px;min-height:40px" data-a="addImages">🖼️ Bilder-ZIP hinzufügen${missing.length ? '' : ' (optional)'}</button>
+      ${missing.length ? '<span class="small muted">&nbsp;oder später nachladen – bis dahin erscheint ein Platzhalter</span>' : ''}</p>` : ''}
     <label class="f"><span>In Stapel</span><select class="inp" id="i-deck">
       <option value="__new">➕ Neuer Stapel …</option>
       ${decks.map(d => `<option value="${d.id}" ${d.id === p.deck ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
     <label class="f" id="i-namewrap" ${p.deck ? 'hidden' : ''}><span>Name des neuen Stapels</span><input class="inp" id="i-name" value="${esc(p.name)}"></label>
-    <label class="check"><input type="checkbox" id="i-head" ${p.header ? 'checked' : ''}> Erste Zeile ist eine Überschrift</label>
+    <div class="note small">${p.deck
+      ? `➕ <b>${plan.neu}</b> neu · 🔄 <b>${plan.aktualisiert}</b> aktualisiert (Lernfortschritt bleibt erhalten) · ${plan.unveraendert} unverändert`
+      : `➕ <b>${plan.neu}</b> neue Karten${plan.aktualisiert ? ` (${plan.aktualisiert} doppelte Fragen werden zusammengeführt)` : ''}`}</div>
+    <label class="check"><input type="checkbox" id="i-head" ${p.opts.skipFirst ? 'checked' : ''}> Erste Zeile ist eine Überschrift</label>
+    <label class="check"><input type="checkbox" id="i-html" ${p.opts.html ? 'checked' : ''}> Felder enthalten HTML (z.&nbsp;B. &lt;br&gt;, &lt;img&gt;)</label>
     <label class="check"><input type="checkbox" id="i-rev" ${p.rev ? 'checked' : ''}> Auch umgekehrt lernen (Antwort → Frage)</label>
     <label class="check"><input type="checkbox" id="i-shuf" ${p.shuf ? 'checked' : ''}> Neue Karten in zufälliger Reihenfolge</label>
     <div class="row"><span class="spacer"></span><button class="btn" data-a="dlgClose">Abbrechen</button>
-      <button class="btn primary" data-a="doImport" ${rows.length ? '' : 'disabled'}>Importieren</button></div>`;
+      <button class="btn primary" data-a="doImport" ${records.length ? '' : 'disabled'}>Importieren</button></div>`;
   if(!dlg.open) dlg.showModal();
 }
 // Nimmt beliebige Auswahl entgegen: CSV/TXT, Bilder, ZIP (mit CSV und/oder Bildern)
@@ -873,31 +1269,23 @@ async function onFiles(files){
   else { toast(imgs.length ? `🖼️ ${imgs.length} Bilder gespeichert` : 'Keine passenden Dateien gefunden'); render(); }
 }
 async function onCsvText(text, fileName){
-  const delim = detectDelim(text);
-  const raw = parseCSV(text, delim).map(r => r.map(cleanCell));
-  let skipped = 0;
-  const rows = raw.filter(r => {
-    if(r.length === 1 && (r[0] === '' || r[0].startsWith('#'))) return false;
-    if(r.length < 2 || !r[0] || !r[1]){ if(r.some(x => x)) skipped++; return false; }
-    return true;
-  });
-  const header = rows.length > 1 && /^(frage|fragen|question|front|vorderseite|begriff|wort|deutsch|englisch|term|vokabel)\b/i.test(rows[0][0])
-                 && /^(antwort|answer|back|rückseite|bedeutung|definition|übersetzung|englisch|deutsch|lösung)/i.test(rows[0][1]);
-  pendingImport = {rows, delim, header, skipped, file: fileName, name: fileName.replace(/\.(csv|txt|tsv)$/i, ''), deck: pendingImport?.deck || null};
+  const parsed = parseImportFile(text);
+  // Re-Import erkennen: Stapel mit den meisten gleichen Fragen vorschlagen
+  const keys = new Set(parsed.records.map(r => frageKey(r.frage)));
+  let best = null, bestN = 0;
+  for(const d of Object.keys(S.decks)){ const n = deckCards(d).filter(c => keys.has(frageKey(c.frage))).length; if(n > bestN){ best = d; bestN = n; } }
+  pendingImport = {rows: parsed.rows, meta: parsed.meta, opts: parsed.opts, file: fileName, name: fileName.replace(/\.(csv|txt|tsv)$/i, ''),
+    deck: best || pendingImport?.deck || null, rev: false, shuf: false};
   importDialog();
 }
 function doImport(){
   const p = pendingImport; if(!p) return;
   syncImport();
-  const rows = p.header ? p.rows.slice(1) : p.rows;
-  const deck = p.deck || newDeck(p.name);
-  const seen = new Set(deckCards(deck).map(c => c.front + '\u0000' + c.back));
-  let added = 0, dup = 0;
-  const add = (f, b) => { const k = f + '\u0000' + b; if(seen.has(k)){ dup++; return; } seen.add(k);
-    addCard(deck, f, b, p.shuf ? S.seq + Math.random()*rows.length*2 : undefined); added++; };
-  for(const r of rows){ add(r[0], r[1]); if(p.rev) add(r[1], r[0]); }
-  save(); dlg.close(); pendingImport = null;
-  toast(`✅ ${added} Karten importiert${dup ? ` (${dup} doppelte übersprungen)` : ''}`);
+  const recs = importSet(p), deck = p.deck || newDeck(p.name), base = S.seq;
+  const st = importRecords(deckCards(deck), recs,
+    r => S.cards[addCard(deck, r.frage, r.antwort, p.shuf ? base + Math.random()*recs.length : undefined, r)]);
+  refreshTagTree(); save(); dlg.close(); pendingImport = null;
+  toast(`✅ ${st.neu} neu · ${st.aktualisiert} aktualisiert${st.unveraendert ? ` · ${st.unveraendert} unverändert` : ''}`, 4000);
   go({name:'deck', id: deck});
 }
 function download(name, text, type){
@@ -941,7 +1329,7 @@ const A = {
   renameDeck: el => { const d = S.decks[el.dataset.id]; const n = prompt('Neuer Name:', d.name); if(n && n.trim()){ d.name = n.trim(); save(); render(); } },
   delDeck: el => { const d = S.decks[el.dataset.id];
     if(!confirm(`Stapel „${d.name}“ mit allen ${deckCards(d.id).length} Karten wirklich löschen?`)) return;
-    for(const c of deckCards(d.id)) delete S.cards[c.id]; delete S.decks[d.id]; save(); go({name:'home'}); toast('Stapel gelöscht');
+    for(const c of deckCards(d.id)) delete S.cards[c.id]; delete S.decks[d.id]; refreshTagTree(); save(); go({name:'home'}); toast('Stapel gelöscht');
     const un = unusedMedia(); if(un.length) mediaDel(un).catch(() => {}); },
   addImages: () => { syncImport(); $('#csvFile').value = ''; $('#csvFile').click(); },
   zoom: el => { const z = $('#zoom'); z.classList.remove('big'); z.querySelector('img').src = el.src; z.showModal(); },
@@ -950,25 +1338,32 @@ const A = {
   cleanMedia: async () => { const un = unusedMedia(); if(!un.length){ toast('Keine unbenutzten Bilder'); return; }
     if(!confirm(`${un.length} Bilder werden von keiner Karte verwendet. Löschen?`)) return;
     await mediaDel(un); render(); toast(`${un.length} Bilder gelöscht`); },
-  sample: () => { const id = newDeck('Beispielstapel'); for(const [f,b] of SAMPLE) addCard(id, f, b); save(); go({name:'deck', id}); },
+  sample: () => { const id = newDeck('Beispielstapel'); for(const [f,b] of SAMPLE) addCard(id, plainToHtml(f), plainToHtml(b)); save(); go({name:'deck', id}); },
+  filter: () => filterDialog(),
+  filterApply: () => { S.filter = readFilterForm(); save(); dlg.close(); render(); toast(filterActive(S.filter) ? '🎯 Filter aktiv' : 'Filter aus'); },
+  filterReset: () => { S.filter = defaults().filter; save(); if(dlg.open) dlg.close(); render(); toast('Filter aus'); },
   importCsv: el => { pendingImport = {deck: el.dataset.id || null}; $('#csvFile').value = ''; $('#csvFile').click(); },
   doImport: () => doImport(),
   exportCsv: el => { const d = S.decks[el.dataset.id];
-    download(d.name + '.csv', '﻿' + deckCards(d.id).sort((a,b) => a.ord - b.ord).map(c => csvCell(c.front) + ';' + csvCell(c.back)).join('\r\n'), 'text/csv;charset=utf-8'); },
+    const lines = ['#separator:Semicolon', '#html:true', '#tags column:3',
+      ...deckCards(d.id).sort((a,b) => a.ord - b.ord).map(c => [c.frage, c.antwort, tagsToString(c)].map(csvCell).join(';'))];
+    download(d.name + '.csv', lines.join('\n') + '\n', 'text/csv;charset=utf-8'); },
   insertImg: () => { const ta = $('#c-b'); ta.dataset.pos = document.activeElement === ta || ta.dataset.pos === undefined ? ta.selectionEnd : ta.dataset.pos;
     $('#imgFile').value = ''; $('#imgFile').click(); },
   rmImg: el => { const ta = $('#c-b'), n = el.dataset.n.toLowerCase();
     ta.value = ta.value.replace(IMG_RE, (m, a, b, c) => mediaName(a ?? b ?? c).toLowerCase() === n ? '' : m).replace(/\n{3,}/g, '\n\n').trim();
     ta.dataset.pos = ''; updThumbs(); },
   cardSave: el => {
-    const f = $('#c-f').value.trim(), b = $('#c-b').value.trim(), deck = $('#c-d').value;
+    const f = editToHtml($('#c-f').value), b = editToHtml($('#c-b').value), deck = $('#c-d').value, tags = readTagFields();
     if(!f || !b){ toast('Bitte Frage und Antwort ausfüllen'); return; }
-    if(el.dataset.id){ Object.assign(S.cards[el.dataset.id], {front: f, back: b, deck}); dlg.close(); }
-    else { addCard(deck, f, b); if($('#c-rev')?.checked) addCard(deck, b, f);
+    lastTags = {...tags, freieTags: [...tags.freieTags]};
+    if(el.dataset.id){ Object.assign(S.cards[el.dataset.id], {frage: f, antwort: b, deck, ...tags}); dlg.close(); }
+    else { addCard(deck, f, b, undefined, tags); if($('#c-rev')?.checked) addCard(deck, b, f, undefined, tags);
       $('#c-f').value = ''; $('#c-b').value = ''; $('#c-b').dataset.pos = ''; updThumbs(); $('#c-f').focus(); toast('Karte hinzugefügt'); }
-    save(); if(view.name === 'study' && sess?.card && !sess.decks.includes(sess.card.deck)) nextCard(); else render();
+    refreshTagTree(); save();
+    if(view.name === 'study' && sess?.card && (!sess.decks.includes(sess.card.deck) || !matchesFilter(sess.card, S.filter))) nextCard(); else render();
   },
-  cardDel: el => { if(!confirm('Diese Karte löschen?')) return; delete S.cards[el.dataset.id]; save(); dlg.close();
+  cardDel: el => { if(!confirm('Diese Karte löschen?')) return; delete S.cards[el.dataset.id]; refreshTagTree(); save(); dlg.close();
     if(view.name === 'study') nextCard(); else render(); },
   cardReset: el => { if(!confirm('Lernfortschritt dieser Karte zurücksetzen? Sie wird wieder zur neuen Karte.')) return;
     resetCard(S.cards[el.dataset.id]); save(); dlg.close(); if(view.name === 'study') nextCard(); else render(); },
@@ -980,6 +1375,8 @@ const A = {
     st.learnSteps = steps($('#s-ls').value); st.relearnSteps = steps($('#s-rs').value);
     st.rollover = clamp(parseInt($('#s-ro').value) || 0, 0, 12);
     st.theme = $('#s-theme').value; applyTheme();
+    st.prio.aktiv = $('#s-pa').checked; st.prio.intervall = clamp(+$('#s-pi').value/100, 0, 1);
+    for(const w of WICHTIGKEITEN) st.prio.gewichte[w] = clamp(parseFloat($('#s-pw-' + w).value) || 1, 0.5, 10);
     save(); render(); toast('Gespeichert');
   },
   backup: async () => { S.lastBackup = Date.now(); save();
@@ -1000,10 +1397,14 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if(e.target.id === 'q'){ view.q = e.target.value; renderBrowseList(); }
   if(e.target.id === 's-ret') $('#retv').textContent = e.target.value + ' %';
+  if(e.target.id === 's-pi') $('#piv').textContent = e.target.value + ' %';
 });
 dlg.addEventListener('change', e => {
-  if(e.target.id === 'i-deck') $('#i-namewrap').hidden = e.target.value !== '__new';
-  if(e.target.id === 'i-head' && pendingImport){ syncImport(); importDialog(); }
+  if(['i-deck', 'i-head', 'i-html', 'i-rev'].includes(e.target.id) && pendingImport){ syncImport(); importDialog(); }
+  if(e.target.name === 'f-fach'){ for(const b of dlg.querySelectorAll('[name=f-kap]')) if(b.dataset.fach === e.target.value) b.checked = e.target.checked; }
+  if(e.target.name === 'f-kap'){ const boxes = [...dlg.querySelectorAll('[name=f-kap]')].filter(b => b.dataset.fach === e.target.dataset.fach);
+    const fb = [...dlg.querySelectorAll('[name=f-fach]')].find(b => b.value === e.target.dataset.fach); if(fb) fb.checked = boxes.every(b => b.checked); }
+  if(e.target.name?.startsWith('f-')) updFilterCount();
 });
 dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
 dlg.addEventListener('input', e => { if(e.target.id === 'c-b'){ e.target.dataset.pos = e.target.selectionEnd; updThumbs(); } });
@@ -1025,7 +1426,7 @@ $('#jsonFile').addEventListener('change', async e => {
     if(!d || typeof d.cards !== 'object' || typeof d.decks !== 'object') throw 0;
     if(!confirm(`Backup mit ${Object.keys(d.cards).length} Karten laden? Der aktuelle Stand wird ersetzt.`)) return;
     const media = d.media; delete d.media;
-    S = Object.assign(defaults(), d); S.settings = Object.assign(defaults().settings, d.settings || {});
+    S = hydrate(d);
     save(); applyTheme();
     if(media && Object.keys(media).length){ await mediaClear();
       await tx('readwrite', s => { for(const [k,v] of Object.entries(media)) s.put({t: v.t, b: unb64(v.d)}, k); }); await mediaInit(); }

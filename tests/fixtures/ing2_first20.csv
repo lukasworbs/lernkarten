@@ -1,0 +1,20 @@
+#separator:Semicolon
+#html:true
+#tags column:3
+Welchem Hauptzweck dienen Verschiebungsmessungen?;Der Bestimmung der Verschiebungsgröße, also der Messung von Verformungen (Strecken oder Winkel/Neigungen).;Ing2::01_Verschiebungsmessungen Wichtigkeit::hoch
+In welchem Größenbereich werden bei Verschiebungsmessungen Strecken gemessen?;Von 10^-6 m bis 10^+1 m.;Ing2::01_Verschiebungsmessungen Wichtigkeit::mittel
+Warum haben Verformungsmessungen meist eine größere Aussagekraft als Spannungs- oder Dehnungsmessungen?;Weil sie einfach und sehr genau sind.;Ing2::01_Verschiebungsmessungen Wichtigkeit::hoch
+Nenne neben der Bestimmung der Verschiebungsgröße einen weiteren Zweck von Verschiebungsmessungen.;Aufzeichnung des zeitlichen Verformungsverhaltens (weitere: Überprüfung/Entwicklung von Berechnungsverfahren, Vorhersage von Verformungen, Abwendung von Schäden an Bauwerken).;Ing2::01_Verschiebungsmessungen Wichtigkeit::mittel
+Welcher Grundsatz gilt bei der Wahl der Messmittel für Verschiebungsmessungen?;Einfache und robuste Messinstrumente verwenden.;Ing2::01_Verschiebungsmessungen Wichtigkeit::hoch
+Welche drei Anforderungen soll die Messung bei der Wahl der Messmittel erfüllen?;Komplette Kontrolle in Raum und Zeit, rasch ausführbar, unmittelbare Interpretation möglich.;Ing2::01_Verschiebungsmessungen Wichtigkeit::mittel
+Was versteht man unter progressiven Messintervallen?;Messintervalle, die anfangs dicht sind und dann länger werden.;Ing2::01_Verschiebungsmessungen Wichtigkeit::hoch
+Wie ist erfahrungsgemäß die Genauigkeit der ersten Messung (Nullmessung) im Vergleich zu Folgemessungen?;Weniger gut als die der Folgemessungen.;Ing2::01_Verschiebungsmessungen Wichtigkeit::mittel
+Welcher Vorteil ergibt sich bei Relativmessungen hinsichtlich der Nullmessung?;Fehler bei der Nullmessung können erkannt werden.;Ing2::01_Verschiebungsmessungen Wichtigkeit::mittel
+Wozu dient ein Stangenzirkel bzw. Fissurometer?;Zur Messung von Teilkörperbewegungen an Klüften im Gebirge oder an Rissen von Bauwerken.;Ing2::01_Verschiebungsmessungen Wichtigkeit::hoch
+Welche Messgenauigkeit erreicht ein Fissurometer mechanisch bzw. elektrisch?;Mechanisch 0,1 mm, elektrisch 0,01 mm.;Ing2::01_Verschiebungsmessungen Wichtigkeit::mittel
+Welche Ursachen für Störungen und Beschleunigungen eines Bewegungsablaufs kann ein Fissurometer erfassen?;Bauvorgänge und Witterungseinflüsse.;Ing2::01_Verschiebungsmessungen Wichtigkeit::niedrig
+Welche drei Verschiebungskomponenten werden bei Rissflankenverschiebungen unterschieden?;"Breitenänderung (Δw), Höhenversatz (Δv) und Scherung (Δu).<br><img src=""Ing2_S0020.png"">";Ing2::01_Verschiebungsmessungen Wichtigkeit::hoch
+Wie viele Messbolzen werden für Bewegungsmessungen an einer Kluft mit dem Stangenzirkel gesetzt?;3 Messbolzen (3 Punkte an den Kluftufern).;Ing2::01_Verschiebungsmessungen Wichtigkeit::mittel
+Welche Messmethoden wurden 1991 im Abrissgebiet des Bergsturzes von Randa zur Kluftöffnungsmessung verwendet?;Induktive Wegaufnehmer (elektrisch), Stangenzirkel und Draht-Wegaufnehmer (manuell).;Ing2::01_Verschiebungsmessungen Wichtigkeit::niedrig
+Wofür dient das Setzdispositiv Typ F3E?;Zur dreidimensionalen Bewegungsmessung an einer Fuge bzw. einem Riss.;Ing2::01_Verschiebungsmessungen Wichtigkeit::mittel
+Wo wurde das Setzdispositiv F3E beispielhaft eingesetzt und wofür?;Im Schacht Konrad (ehem. Eisenoolith-Bergwerk, Endlager) zur Messung eines Risses im Spritzbeton im Kreuzungsbereich zweier Stollen.;Ing2::01_Verschiebungsmessungen Wichtigkeit::niedrig
