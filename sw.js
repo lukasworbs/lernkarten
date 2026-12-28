@@ -1,5 +1,5 @@
 // Offline-Cache: App startet ohne Internet aus dem Cache und holt sich im Hintergrund Updates.
-const CACHE = 'lernkarten-v2';
+const CACHE = 'lernkarten-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

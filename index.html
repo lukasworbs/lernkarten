@@ -149,6 +149,7 @@ input[type=range]{width:100%}
 #zoom .zclose{position:fixed;top:calc(10px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;z-index:2}
 .imgstat{font-size:14px;margin:-6px 0 14px}
 .imgstat.warn{color:var(--hard)}
+.syncchip{border:0;text-align:left}
 /* Tags, Badges, Filter, Statistik */
 .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .badge.kap{background:var(--surface2);color:var(--text);font-weight:600}
@@ -358,7 +359,7 @@ function importRecords(existing, records, createCard){
     if(!changed){ st.unveraendert++; continue; }
     c.antwort = r.antwort;
     for(const f of TAG_FIELDS) c[f] = Array.isArray(r[f]) ? [...r[f]] : r[f];
-    st.aktualisiert++;
+    c.cm = Date.now(); st.aktualisiert++;
   }
   return st;
 }
@@ -408,6 +409,100 @@ function prioOrder(cards, gewichte, alle = cards){
 }
 // Intervall-Faktor: hoch -> kürzere, niedrig -> längere Abstände; staerke 0 = aus, 1 = voll (mittel/gewicht)
 const prioFaktor = (w, gewichte, staerke) => Math.pow((gewichte?.mittel || 2) / (gewichte?.[w || 'mittel'] || 2), staerke || 0);
+/* ---------- Geräte-Abgleich: Zusammenführen zweier Stände ----------
+   Jede Karte hat zwei Zeitstempel: cm = Inhalt geändert, pm = Lernfortschritt geändert.
+   Pro Karte gewinnt je Gruppe der neuere Stand. Tagesstatistik wird pro Gerät geführt und addiert. */
+const FORTSCHRITT = ['state', 'step', 'due', 's', 'd', 'ivl', 'reps', 'lapses', 'again', 'last', 'leech', 'pm'];
+// JSON mit sortierten Schlüsseln, damit gleiche Stände gleichen Text ergeben
+function stableJson(v){
+  return JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x)
+    ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x);
+}
+const neuer = (a, b, stamp, pick) => {
+  const x = a[stamp] || 0, y = b[stamp] || 0;
+  return x !== y ? (x > y ? a : b) : (stableJson(pick(a)) >= stableJson(pick(b)) ? a : b);
+};
+function mergeCard(a, b){
+  const teil = prog => c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'id' && FORTSCHRITT.includes(k) === prog));
+  return {id: a.id, ...teil(false)(neuer(a, b, 'cm', teil(false))), ...teil(true)(neuer(a, b, 'pm', teil(true)))};
+}
+function resolveAlias(alias, id){ const seen = new Set(); while(alias[id] && !seen.has(id)){ seen.add(id); id = alias[id]; } return id; }
+
+// Tagesstatistik addieren bzw. abziehen (sign = -1)
+function addDays2(ziel, days, sign = 1){
+  for(const [k, o] of Object.entries(days || {})){
+    const z = ziel[k] ??= {rev: 0, nw: 0, ok: 0, rr: 0, rok: 0, xp: 0, secs: 0, deck: {}};
+    for(const f of ['rev', 'nw', 'ok', 'rr', 'rok', 'xp', 'secs']) z[f] = Math.max(0, z[f] + sign*(o[f] || 0));
+    for(const [d, x] of Object.entries(o.deck || {})){
+      const y = z.deck[d] ??= {n: 0, r: 0};
+      y.n = Math.max(0, y.n + sign*(x.n || 0)); y.r = Math.max(0, y.r + sign*(x.r || 0));
+    }
+  }
+  return ziel;
+}
+const sumDays = liste => liste.reduce((z, d) => addDays2(z, d), {});
+const sumXp = days => Object.values(days).reduce((a, o) => a + (o.xp || 0), 0);
+// Anteil dieses Geräts = Gesamtstatistik minus Anteile der anderen Geräte
+function eigeneDays(gesamt, fremd){
+  const z = addDays2(sumDays([gesamt]), sumDays(Object.values(fremd || {})), -1);
+  for(const [k, o] of Object.entries(z)) if(!o.rev && !o.xp && !o.secs) delete z[k];
+  return z;
+}
+const aliasDays = (days, alias) => Object.fromEntries(Object.entries(days || {}).map(([k, o]) => {
+  const deck = {};
+  for(const [d, x] of Object.entries(o.deck || {})){ const y = deck[resolveAlias(alias, d)] ??= {n: 0, r: 0}; y.n += x.n || 0; y.r += x.r || 0; }
+  return [k, {...o, deck}];
+}));
+// IDs vereinheitlichen, die auf zwei Geräten unabhängig für dasselbe vergeben wurden
+function applyAlias(st, alias){
+  const decks = {}, cards = {}, geloescht = {};
+  for(const d of Object.values(st.decks || {})){ const n = {...d, id: resolveAlias(alias, d.id)}; decks[n.id] = decks[n.id] ? {...neuer(decks[n.id], n, 'm', x => x), id: n.id} : n; }
+  for(const c of Object.values(st.cards || {})){ const n = {...c, id: resolveAlias(alias, c.id), deck: resolveAlias(alias, c.deck)}; cards[n.id] = cards[n.id] ? mergeCard(cards[n.id], n) : n; }
+  for(const [id, t] of Object.entries(st.geloescht || {})){ const i = resolveAlias(alias, id); geloescht[i] = Math.max(geloescht[i] || 0, t); }
+  return {...st, decks, cards, geloescht};
+}
+// l = dieses Gerät, r = Stand auf GitHub. eigenes = Geräte-Kennung, erst = erste Verbindung dieses Geräts
+function mergeStates(l, r, eigenes, erst = false){
+  const alias = {...(l.alias || {}), ...(r.alias || {})};
+  l = applyAlias(l, alias); r = applyAlias(r, alias);
+  const paar = (a, b) => { const [x, y] = [a, b].sort((p, q) => (p.created || 0) - (q.created || 0) || (p.id < q.id ? -1 : 1)); alias[y.id] = x.id; };
+  // gleichnamige Stapel, die auf beiden Geräten getrennt angelegt wurden
+  const freieDecks = Object.values(r.decks).filter(d => !l.decks[d.id] && !l.geloescht[d.id]);
+  for(const d of Object.values(l.decks)){
+    if(r.decks[d.id] || r.geloescht[d.id]) continue;
+    const i = freieDecks.findIndex(x => x.name.trim() === d.name.trim());
+    if(i >= 0) paar(d, freieDecks.splice(i, 1)[0]);
+  }
+  l = applyAlias(l, alias); r = applyAlias(r, alias);
+  // gleiche Frage im selben Stapel, getrennt importiert
+  const freie = new Map(Object.values(r.cards).filter(c => !l.cards[c.id] && !l.geloescht[c.id]).map(c => [c.deck + '\u0000' + frageKey(c.frage), c]));
+  for(const c of Object.values(l.cards)){
+    if(r.cards[c.id] || r.geloescht[c.id]) continue;
+    const k = c.deck + '\u0000' + frageKey(c.frage), x = freie.get(k);
+    if(x){ paar(c, x); freie.delete(k); }
+  }
+  l = applyAlias(l, alias); r = applyAlias(r, alias);
+
+  const cards = {...r.cards}, decks = {...r.decks}, geloescht = {...r.geloescht};
+  for(const c of Object.values(l.cards)) cards[c.id] = cards[c.id] ? mergeCard(c, cards[c.id]) : c;
+  for(const d of Object.values(l.decks)) decks[d.id] = decks[d.id] ? neuer(d, decks[d.id], 'm', x => x) : d;
+  for(const [id, t] of Object.entries(l.geloescht)) geloescht[id] = Math.max(geloescht[id] || 0, t);
+  // Löschung gilt, außer die Karte wurde danach noch geändert oder gelernt
+  for(const c of Object.values(cards)) if(geloescht[c.id] >= Math.max(c.cm || 0, c.pm || 0)) delete cards[c.id]; else delete geloescht[c.id];
+  const belegt = new Set(Object.values(cards).map(c => c.deck));
+  for(const d of Object.values(decks)) if(geloescht[d.id] >= (d.m || 0) && !belegt.has(d.id)) delete decks[d.id]; else delete geloescht[d.id];
+
+  const geraete = {};
+  for(const [g, days] of Object.entries({...(l.geraete || {}), ...(r.geraete || {})})) geraete[g] = aliasDays(days, alias);
+  let own = aliasDays(l.geraete?.[eigenes], alias);
+  if(erst){ // Tage, die per Backup von einem anderen Gerät kopiert wurden, nicht doppelt zählen
+    const bekannt = new Set(Object.entries(geraete).filter(([g]) => g !== eigenes).flatMap(([, days]) => Object.entries(days).map(([k, o]) => k + stableJson(o))));
+    own = Object.fromEntries(Object.entries(own).filter(([k, o]) => !bekannt.has(k + stableJson(o))));
+  }
+  geraete[eigenes] = own;
+  const s = neuer(l, r, 'settingsM', x => x.settings || {});
+  return {v: 1, decks, cards, geloescht, alias, geraete, settings: s.settings, settingsM: s.settingsM || 0};
+}
 /* CORE-END ============================================== */
 /* =========================================================
    Konstanten & Speicher
@@ -424,7 +519,7 @@ const LEVELS = [
 const TITLES = ['Keimling 🌱','Sprössling 🌿','Knospe 🌷','Blüte 🌸','Bäumchen 🌳','Wald 🌲','Hügel ⛰️','Gipfel 🏔️','Stern ⭐','Komet ☄️','Galaxie 🌌','Universum 🪐'];
 
 const defaults = () => ({
-  version:2, decks:{}, cards:{}, days:{}, xp:0, seq:0, lastBackup:0, tagTree:[],
+  version:2, decks:{}, cards:{}, days:{}, xp:0, seq:0, lastBackup:0, tagTree:[], geloescht:{}, alias:{}, settingsM:0,
   filter:{faecher:[], kapitel:[], wichtigkeit:[], quelle:'alle'},
   settings:{retention:0.9, newPerDay:20, reviewsPerDay:200, learnSteps:[1,10], relearnSteps:[10], maxIvl:36500, rollover:4, learnAhead:20, theme:'auto',
     prio:{aktiv:true, gewichte:{hoch:3, mittel:2, niedrig:1}, intervall:0.5}}
@@ -440,11 +535,13 @@ function hydrate(d){
   for(const c of Object.values(s.cards)){
     // v1 -> v2: front/back (Text) -> frage/antwort (HTML) + Tag-Felder
     if(c.frage === undefined){ c.frage = legacyToHtml(c.front ?? ''); c.antwort = legacyToHtml(c.back ?? ''); delete c.front; delete c.back; }
+    c.cm ??= c.created || 0; c.pm ??= c.last || 0;   // Zeitstempel für den Geräte-Abgleich
     c.fach ??= null; c.kapitel ??= null;
     c.kapitelNr ??= c.kapitel ? kapitelInfo(c.kapitel).nr : null;
     c.wichtigkeit = WICHTIGKEITEN.includes(c.wichtigkeit) ? c.wichtigkeit : 'mittel';
     c.freieTags = Array.isArray(c.freieTags) ? c.freieTags : [];
   }
+  for(const d of Object.values(s.decks)) d.m ??= d.created || 0;
   s.version = 2;
   s.tagTree = buildTagTree(Object.values(s.cards));
   return s;
@@ -457,7 +554,8 @@ function load(){
 }
 const refreshTagTree = () => { S.tagTree = buildTagTree(Object.values(S.cards)); };
 let saveWarned = false;
-function save(){
+function save(){ speichern(); if(syncOn()){ syncStand++; Y.dirty = true; saveSync(); planSync(); } }
+function speichern(){
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }
   catch(e){ if(!saveWarned){ saveWarned = true; toast('⚠️ Speichern fehlgeschlagen – bitte Backup exportieren!'); } }
 }
@@ -556,10 +654,11 @@ function mediaSet(name, v){
 }
 async function mediaAll(){ const keys = await tx('readonly', s => s.getAllKeys()), vals = await tx('readonly', s => s.getAll()); return keys.map((k,i) => [k, vals[i]]); }
 async function mediaInit(){ try{ for(const [k,v] of await mediaAll()) mediaSet(k, v); }catch(e){ console.warn('Bildspeicher nicht verfügbar', e); } }
-async function mediaPutMany(list){ // list: [{name, blob}]
+async function mediaPutMany(list, neu = true){ // list: [{name, blob}]
   const vals = await Promise.all(list.map(async f => ({name: f.name, v: {t: IMG_TYPES[extOf(f.name)] || f.blob.type || 'image/png', b: await f.blob.arrayBuffer()}})));
   await tx('readwrite', s => { for(const x of vals) s.put(x.v, x.name); });
   for(const x of vals) mediaSet(x.name, x.v);
+  if(neu && syncOn()){ Y.bilderNeu ??= {}; for(const x of vals) Y.bilderNeu[x.name.toLowerCase()] = uid(); Y.dirty = true; saveSync(); planSync(); }
 }
 async function mediaDel(names){
   await tx('readwrite', s => { for(const n of names) s.delete(n); });
@@ -594,6 +693,215 @@ async function unzip(file){
     out.push({name, blob});
   }
   return out;
+}
+
+/* =========================================================
+   Geräte-Abgleich über ein privates GitHub-Repository
+   state.json = Karten, Lernstand, Statistik · media/ = Bilder
+   Schlüssel und Gerätedaten liegen getrennt vom Lernstand und nie im Backup.
+   ========================================================= */
+const SYNC_KEY = 'mayas-lernkarten-sync', SYNC_REPO = 'lukasworbs/lernkarten-daten';
+let syncApi = 'https://api.github.com';
+let Y = {};
+try{ Y = JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; }catch(e){}
+const syncOn = () => !!(Y.token && Y.repo);
+const saveSync = () => { try{ localStorage.setItem(SYNC_KEY, JSON.stringify(Y)); }catch(e){ console.warn(e); } };
+const tomb = id => { S.geloescht[id] = Date.now(); };
+let syncLauf = null, syncTimer = null, syncErst = 0, syncStand = 0, syncFehler = '';
+
+class SyncError extends Error{ constructor(msg, status){ super(msg); this.status = status; } }
+async function gh(path, {method = 'GET', body, raw} = {}){
+  const token = Y.token;
+  for(let versuch = 0; ; versuch++){
+    let res, daten;
+    try{
+      res = await fetch(`${syncApi}/repos/${Y.repo}${path}`, {method, cache: 'no-store', signal: AbortSignal.timeout(90000),
+        headers: {Authorization: 'Bearer ' + Y.token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', ...(body ? {'Content-Type': 'application/json'} : {})},
+        body: body && JSON.stringify(body)});
+    }catch(e){ throw new SyncError('Keine Verbindung – wird automatisch nachgeholt', 0); }
+    if(res.ok){
+      try{ daten = await (raw ? res.arrayBuffer() : res.json()); }catch(e){ throw new SyncError('Keine Verbindung – wird automatisch nachgeholt', 0); }
+      if(Y.token !== token) throw new SyncError('Abgleich beendet', -2);   // inzwischen getrennt oder alles gelöscht
+      return daten;
+    }
+    const msg = (await res.json().catch(() => ({}))).message || '';
+    const warte = +res.headers.get('retry-after') || (/secondary rate/i.test(msg) ? 60 : 0);
+    if((res.status === 403 || res.status === 429) && warte && warte <= 120 && versuch < 2){ await new Promise(r => setTimeout(r, warte*1000)); continue; }
+    throw new SyncError(res.status === 401 ? 'Zugangsschlüssel ungültig oder abgelaufen'
+      : res.status === 404 ? 'Repository nicht gefunden oder Schlüssel hat keinen Zugriff darauf'
+      : res.status === 403 && /not accessible/i.test(msg) ? 'Dem Schlüssel fehlt die Berechtigung „Contents: Read and write“'
+      : `GitHub-Fehler ${res.status}: ${msg}`, res.status);
+  }
+}
+const ghZweig = () => Y.zweig || 'main';
+async function ghKopf(){
+  const commit = (await gh(`/git/ref/heads/${ghZweig()}`)).object.sha;
+  return {commit, tree: (await gh(`/git/trees/${commit}?recursive=1`)).tree.filter(x => x.type === 'blob')};
+}
+// Legt einen Commit an. Hat ein anderes Gerät inzwischen geschrieben, lehnt GitHub ab (422) und wir führen neu zusammen.
+async function ghCommit(eltern, dateien, message){
+  const t = await gh('/git/trees', {method: 'POST', body: {base_tree: eltern, tree: dateien.map(d => ({mode: '100644', type: 'blob', ...d}))}});
+  const c = await gh('/git/commits', {method: 'POST', body: {message, tree: t.sha, parents: [eltern]}});
+  await gh(`/git/refs/heads/${ghZweig()}`, {method: 'PATCH', body: {sha: c.sha, force: false}});
+  return {commit: c.sha, tree: t.tree};
+}
+async function mitWiederholung(fn){
+  for(let i = 0; ; i++){
+    try{ return await fn(); }
+    catch(e){ if(!(e.status === 409 || e.status === 422) || i >= 4) throw e; await new Promise(r => setTimeout(r, 400 + Math.random()*1200)); }
+  }
+}
+
+function exportStand(){
+  const {theme, ...settings} = S.settings;
+  return {v: 1, decks: S.decks, cards: S.cards, geloescht: S.geloescht, alias: S.alias,
+    geraete: {...Y.fremd, [Y.geraet]: eigeneDays(S.days, Y.fremd)}, settings, settingsM: S.settingsM};
+}
+function uebernehmeStand(m){
+  const {[Y.geraet]: eigene, ...fremd} = m.geraete;
+  Y.fremd = fremd;
+  const days = sumDays(Object.values(m.geraete));
+  S = hydrate({...S, decks: m.decks, cards: m.cards, geloescht: m.geloescht, alias: m.alias, days, xp: sumXp(days),
+    settings: {...m.settings, theme: S.settings.theme}, settingsM: m.settingsM,
+    seq: Math.max(S.seq, Math.ceil(Object.values(m.cards).reduce((a,c) => Math.max(a, c.ord || 0), 0)))});
+  speichern(); saveSync();
+  const neu = id => resolveAlias(S.alias, id);
+  for(const v of [view, sess?.from]) if(v?.id) v.id = neu(v.id);
+  if(sess){
+    const alt = sess.card, c = alt && S.cards[neu(alt.id)];
+    sess.undo = []; sess.decks = [...new Set(sess.decks.map(neu))].filter(d => S.decks[d]);
+    if(alt && c && c.pm === alt.pm){ sess.card = c; render(); } else nextCard();
+  } else if(view.name !== 'settings') render();
+}
+const dialogOffen = () => dlg.open || $('#zoom').open;
+
+async function syncStandAbgleichen(){
+  const kopf = await ghKopf(), datei = kopf.tree.find(x => x.path === 'state.json');
+  let fernText = null;
+  if(datei && datei.sha !== Y.stand){
+    fernText = new TextDecoder().decode(await gh(`/git/blobs/${datei.sha}`, {raw: true}));
+    let fern; try{ fern = JSON.parse(fernText); }catch(e){ throw new SyncError('Stand auf GitHub ist beschädigt'); }
+    if(fern.v !== 1) throw new SyncError('Stand auf GitHub stammt von einer neueren App-Version – bitte App neu laden');
+    if(dialogOffen()) throw new SyncError('Wartet, bis das Fenster geschlossen ist', -1);
+    // ab hier bis zum Speichern kein await, damit keine Bewertung dazwischenkommt
+    const vorher = stableJson(exportStand()), m = mergeStates(exportStand(), fern, Y.geraet, !Y.verbunden);
+    if(stableJson(m) !== vorher) uebernehmeStand(m);
+    Y.dirty = true;
+  } else if(datei && !Y.dirty) return kopf;
+  const nr = syncStand, text = stableJson(exportStand());
+  let ergebnis = kopf;
+  if(text !== fernText){
+    const c = await ghCommit(kopf.commit, [{path: 'state.json', content: text}], 'Lernstand von ' + Y.geraet);
+    Y.stand = c.tree.find(x => x.path === 'state.json').sha; ergebnis = {commit: c.commit, tree: kopf.tree};
+  } else Y.stand = datei.sha;
+  Y.verbunden = true; Y.dirty = syncStand !== nr; saveSync();
+  return ergebnis;
+}
+
+async function blobSha(buf){ // wie git: sha1("blob <länge>\0" + inhalt)
+  const kopf = new TextEncoder().encode(`blob ${buf.byteLength}\0`), all = new Uint8Array(kopf.length + buf.byteLength);
+  all.set(kopf); all.set(new Uint8Array(buf), kopf.length);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1', all))].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+async function syncBilder(kopf){
+  const fern = new Map(kopf.tree.filter(x => x.path.startsWith('media/')).map(x => [x.path.slice(6).toLowerCase(), x]));
+  const lokal = new Map([...mediaURL.keys()].map(k => [k.toLowerCase(), k]));
+  const namen = new Map(); for(const c of Object.values(S.cards)) for(const n of [...imgRefs(c.frage), ...imgRefs(c.antwort)]) if(n) namen.set(n.toLowerCase(), n);
+  Y.bilder ??= {}; Y.bilderNeu ??= {};
+  const hoch = [], runter = [];
+  for(const n of namen.keys()){
+    const f = fern.get(n), l = lokal.get(n);
+    if(l && (!f || Y.bilderNeu[n])) hoch.push([n, l, f]);
+    else if(f && (!l || (Y.bilder[n] && Y.bilder[n] !== f.sha))) runter.push([n, l || f.path.slice(6), f]);
+    else if(f) Y.bilder[n] = f.sha;
+  }
+  const gesamt = hoch.length + runter.length; let fertig = 0;
+  const zeige = () => { syncInfo = gesamt ? `Bilder ${fertig} von ${gesamt} …` : ''; zeigeSync(); };
+  zeige();
+  for(let i = 0; i < runter.length; i += 4){
+    await Promise.all(runter.slice(i, i + 4).map(async ([n, name, f]) => {
+      const b = await gh(`/git/blobs/${f.sha}`, {raw: true});
+      await mediaPutMany([{name, blob: new Blob([b])}], false); Y.bilder[n] = f.sha; fertig++; zeige();
+    }));
+    saveSync();
+  }
+  for(let i = 0; i < hoch.length; i += 12){
+    const dateien = [];
+    for(const [n, name, f] of hoch.slice(i, i + 12)){
+      const marke = Y.bilderNeu[n], v = await tx('readonly', s => s.get(name)); fertig++;
+      if(!v) continue;
+      const sha = await blobSha(v.b);
+      if(f?.sha !== sha){ await gh('/git/blobs', {method: 'POST', body: {content: b64(v.b), encoding: 'base64'}}); dateien.push({path: f?.path || 'media/' + name, sha}); }
+      dateien.fertig = [...(dateien.fertig || []), [n, sha, marke]]; zeige();
+    }
+    if(dateien.length) await mitWiederholung(async () => ghCommit((await gh(`/git/ref/heads/${ghZweig()}`)).object.sha, dateien, `${dateien.length} Bilder`));
+    for(const [n, sha, marke] of dateien.fertig || []){ Y.bilder[n] = sha; if(Y.bilderNeu[n] === marke) delete Y.bilderNeu[n]; }
+    saveSync();
+  }
+  if(runter.length && !dialogOffen() && view.name !== 'settings') render();
+}
+
+let syncInfo = '';
+function syncNow(){
+  if(!syncOn()) return Promise.resolve();
+  if(syncLauf) return syncLauf;
+  clearTimeout(syncTimer); syncTimer = null; syncErst = 0;
+  const token = Y.token;
+  syncLauf = (async () => {
+    syncInfo = 'Gleiche ab …'; zeigeSync();
+    try{
+      await medienBereit;
+      await syncBilder(await mitWiederholung(syncStandAbgleichen));
+      Y.letzter = Date.now(); syncFehler = ''; saveSync();
+    }catch(e){
+      if(Y.token !== token) return;
+      if(!(e instanceof SyncError)) console.error(e);
+      syncFehler = e.status === -1 ? '' : e instanceof SyncError ? e.message : 'Abgleich fehlgeschlagen: ' + e.message;
+      if(e.status === -1) setTimeout(planSync, 5000);
+    }finally{ syncLauf = null; syncInfo = ''; zeigeSync(); if(Y.dirty && !syncFehler) planSync(); }
+  })();
+  return syncLauf;
+}
+// Nach Änderungen: 15 s Ruhe abwarten, spätestens nach 60 s
+function planSync(){
+  if(!syncOn()) return;
+  const now = Date.now(); syncErst ||= now;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, Math.max(0, Math.min(15000, syncErst + 60000 - now)));
+}
+function syncText(){
+  if(!syncOn()) return 'Nicht verbunden';
+  if(syncInfo) return syncInfo;
+  if(syncFehler) return '⚠️ ' + syncFehler;
+  if(!Y.letzter) return 'Noch nicht abgeglichen';
+  const m = Math.floor((Date.now() - Y.letzter)/MIN);
+  return 'Abgeglichen ' + (m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} Min` : m < 1440 ? `vor ${Math.floor(m/60)} Std` : `vor ${fmtDays(Math.floor(m/1440))}`);
+}
+function zeigeSync(){ for(const el of document.querySelectorAll('.syncstat')) el.textContent = syncText(); }
+
+async function syncVerbinden(repo, token){
+  repo = repo.trim().replace(/^https:\/\/github\.com\//, '').replace(/(\.git)?\/?$/, ''); token = token.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) throw new SyncError('Bitte Repository (name/repo) und Zugangsschlüssel eintragen');
+  const alt = Y, wechsel = alt.repo && alt.repo !== repo;
+  Y = {...(wechsel ? {geraet: alt.geraet} : alt), repo, token, geraet: alt.geraet || 'g' + uid(), dirty: true};
+  Y.fremd ??= {};
+  try{
+    const r = await gh('');
+    if(!r.private) throw new SyncError('Dieses Repository ist öffentlich. Bitte ein privates verwenden.');
+  }catch(e){ Y = alt; throw e; }
+  saveSync(); syncFehler = ''; render();
+  await syncNow();
+}
+function syncSettingsHtml(){
+  return `<section class="panel"><h3>Geräte-Abgleich</h3>${syncOn() ? `
+      <p>☁️ <b class="syncstat" role="status">${esc(syncText())}</b></p>
+      <p class="small muted">Verbunden mit <b>${esc(Y.repo)}</b>. Abgeglichen wird beim Öffnen und nach dem Lernen, solange die App offen und online ist.</p>
+      <div class="grid2"><button class="btn primary" data-a="syncNow">🔄 Jetzt abgleichen</button><button class="btn" data-a="syncOff">Auf diesem Gerät trennen</button></div>` : `
+      <p class="small muted">Hält mehrere Geräte über ein privates GitHub-Repository gleich. Vorhandene Karten und Lernstände werden zusammengeführt, nichts wird ersetzt.</p>
+      <label class="f"><span>Privates Repository</span><input class="inp" id="y-repo" value="${esc(Y.repo || SYNC_REPO)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <label class="f"><span>Zugangsschlüssel (github_pat_…)</span><input class="inp" id="y-token" type="password" autocomplete="off">
+        <span class="small muted" style="font-weight:400">Fine-grained Token, nur für dieses Repository, Berechtigung „Contents: Read and write“. Er bleibt auf diesem Gerät.</span></label>
+      <button class="btn primary" data-a="syncOn">Verbinden</button>`}</section>`;
 }
 
 /* =========================================================
@@ -774,7 +1082,7 @@ function answer(g){
   const gain = [0,1,2,3,3][g] + (c.state === 'new' ? 2 : 0);
   S.xp += gain; dd.xp += gain; sess.xp += gain; sess.count++; if(g > 1) sess.ok++;
 
-  Object.assign(c, next);
+  Object.assign(c, next, {pm: now});
   // "Leech": Karte, die immer wieder vergessen wird
   if(g === 1 && c.state === 'relearning' && c.lapses >= 8 && c.lapses % 4 === 0){
     c.leech = true; toast('🐌 Diese Karte wird oft vergessen – vielleicht umformulieren oder aufteilen?', 4500);
@@ -786,13 +1094,13 @@ function answer(g){
 }
 function undo(){
   const u = sess?.undo.pop(); if(!u) return;
-  S.cards[u.card.id] = u.card;
+  S.cards[u.card.id] = {...u.card, pm: Date.now()};
   if(u.dayData) S.days[u.day] = u.dayData; else delete S.days[u.day];
   S.xp = u.xp; Object.assign(sess, u.s);
   sess.card = S.cards[u.card.id]; sess.revealed = false; sess.shownAt = Date.now(); sess.wait = null;
   clearTimeout(waitTimer); save(); render(); toast('Rückgängig gemacht');
 }
-function endStudy(){ clearTimeout(waitTimer); const from = sess?.from || {name:'home'}; sess = null; go(from); }
+function endStudy(){ clearTimeout(waitTimer); const from = sess?.from || {name:'home'}; sess = null; go(from); if(Y.dirty) syncNow(); }
 
 /* =========================================================
    Formatierung
@@ -846,7 +1154,8 @@ function vHome(){
         <div class="xpbar"><i style="width:${pl.cur/pl.need*100}%"></i></div>
         <div class="chips"><span class="chip">🔥 ${streak} ${streak === 1 ? 'Tag' : 'Tage'} Serie</span>
           <span class="chip">✅ Heute ${td?.rev || 0} Karten</span>
-          <span class="chip">⏱️ ${Math.round((td?.secs || 0)/60)} Min</span></div></div>
+          <span class="chip">⏱️ ${Math.round((td?.secs || 0)/60)} Min</span>
+          ${syncOn() ? `<button class="chip syncchip" data-a="syncNow">☁️ <span class="syncstat">${esc(syncText())}</span></button>` : ''}</div></div>
     </section>
     ${backupOld ? `<div class="note">💾 Tipp: Sichere deinen Lernstand regelmäßig. <a href="#" data-a="backup">Jetzt Backup speichern</a></div>` : ''}
     ${filterNote()}
@@ -1013,8 +1322,9 @@ function vSettings(){
         ×${num(prioFaktor('hoch', st.prio.gewichte, st.prio.intervall), 2)} bzw. ×${num(prioFaktor('niedrig', st.prio.gewichte, st.prio.intervall), 2)}. 0 % = Abstände unverändert.</span></label>
       <button class="btn primary" data-a="saveSettings">Speichern</button>
     </section>
+    ${syncSettingsHtml()}
     <section class="panel"><h3>Datensicherung</h3>
-      <p class="small muted">Alle Daten liegen nur auf diesem Gerät im Browser. Speichere regelmäßig ein Backup (z.&nbsp;B. in iCloud Drive) – Bilder sind im Backup enthalten.</p>
+      <p class="small muted">${syncOn() ? 'Der Lernstand liegt auf diesem Gerät und im verbundenen GitHub-Repository.' : 'Alle Daten liegen nur auf diesem Gerät im Browser.'} Speichere regelmäßig ein Backup (z.&nbsp;B. in iCloud Drive) – Bilder sind im Backup enthalten.</p>
       <p class="small">🖼️ ${mediaURL.size} Bilder gespeichert (${fmtMB([...mediaSize.values()].reduce((a,b) => a + b, 0))})</p>
       <div class="grid2"><button class="btn" data-a="backup">💾 Backup speichern</button>
         <button class="btn" data-a="restore">♻️ Backup laden</button>
@@ -1112,16 +1422,16 @@ function tagStatsHtml(all){
 /* =========================================================
    Karten & Stapel
    ========================================================= */
-function newDeck(name){ const id = uid(); S.decks[id] = {id, name: name.trim() || 'Neuer Stapel', created: Date.now()}; return id; }
+function newDeck(name){ const id = uid(); S.decks[id] = {id, name: name.trim() || 'Neuer Stapel', created: Date.now(), m: Date.now()}; return id; }
 function addCard(deck, frage, antwort, ord, tags = {}){
   const id = uid(); S.seq++;
   S.cards[id] = {id, deck, frage, antwort,
     fach: tags.fach ?? null, kapitel: tags.kapitel ?? null, kapitelNr: tags.kapitelNr ?? null,
     wichtigkeit: WICHTIGKEITEN.includes(tags.wichtigkeit) ? tags.wichtigkeit : 'mittel', freieTags: [...(tags.freieTags || [])],
-    state:'new', step:0, due:0, s:0, d:0, ivl:0, reps:0, lapses:0, again:0, last:0, created: Date.now(), ord: ord ?? S.seq};
+    state:'new', step:0, due:0, s:0, d:0, ivl:0, reps:0, lapses:0, again:0, last:0, created: Date.now(), cm: Date.now(), pm:0, ord: ord ?? S.seq};
   return id;
 }
-function resetCard(c){ Object.assign(c, {state:'new', step:0, due:0, s:0, d:0, ivl:0, reps:0, lapses:0, last:0, leech:false}); }
+function resetCard(c){ Object.assign(c, {state:'new', step:0, due:0, s:0, d:0, ivl:0, reps:0, lapses:0, last:0, again:0, leech:false, pm: Date.now()}); }
 
 function thumbsHtml(text){
   return [...new Set(imgRefs(text))].map(n => { const u = mediaFind(n);
@@ -1324,12 +1634,12 @@ const A = {
   addCard: el => cardDialog(null, el.dataset.id),
   dlgClose: () => dlg.close(),
   moreNew: el => { const d = S.decks[el.dataset.id], t = dayKey(Date.now());
-    d.extraNew = (d.extraDay === t ? d.extraNew : 0) + 10; d.extraDay = t; save(); render(); toast('10 neue Karten freigeschaltet'); },
+    d.extraNew = (d.extraDay === t ? d.extraNew : 0) + 10; d.extraDay = t; d.m = Date.now(); save(); render(); toast('10 neue Karten freigeschaltet'); },
   newDeck: () => { const n = prompt('Name des neuen Stapels:'); if(n && n.trim()){ const id = newDeck(n); save(); go({name:'deck', id}); } },
-  renameDeck: el => { const d = S.decks[el.dataset.id]; const n = prompt('Neuer Name:', d.name); if(n && n.trim()){ d.name = n.trim(); save(); render(); } },
+  renameDeck: el => { const d = S.decks[el.dataset.id]; const n = prompt('Neuer Name:', d.name); if(n && n.trim()){ d.name = n.trim(); d.m = Date.now(); save(); render(); } },
   delDeck: el => { const d = S.decks[el.dataset.id];
     if(!confirm(`Stapel „${d.name}“ mit allen ${deckCards(d.id).length} Karten wirklich löschen?`)) return;
-    for(const c of deckCards(d.id)) delete S.cards[c.id]; delete S.decks[d.id]; refreshTagTree(); save(); go({name:'home'}); toast('Stapel gelöscht');
+    for(const c of deckCards(d.id)){ tomb(c.id); delete S.cards[c.id]; } tomb(d.id); delete S.decks[d.id]; refreshTagTree(); save(); go({name:'home'}); toast('Stapel gelöscht');
     const un = unusedMedia(); if(un.length) mediaDel(un).catch(() => {}); },
   addImages: () => { syncImport(); $('#csvFile').value = ''; $('#csvFile').click(); },
   zoom: el => { const z = $('#zoom'); z.classList.remove('big'); z.querySelector('img').src = el.src; z.showModal(); },
@@ -1357,13 +1667,13 @@ const A = {
     const f = editToHtml($('#c-f').value), b = editToHtml($('#c-b').value), deck = $('#c-d').value, tags = readTagFields();
     if(!f || !b){ toast('Bitte Frage und Antwort ausfüllen'); return; }
     lastTags = {...tags, freieTags: [...tags.freieTags]};
-    if(el.dataset.id){ Object.assign(S.cards[el.dataset.id], {frage: f, antwort: b, deck, ...tags}); dlg.close(); }
+    if(el.dataset.id){ Object.assign(S.cards[el.dataset.id], {frage: f, antwort: b, deck, ...tags, cm: Date.now()}); dlg.close(); }
     else { addCard(deck, f, b, undefined, tags); if($('#c-rev')?.checked) addCard(deck, b, f, undefined, tags);
       $('#c-f').value = ''; $('#c-b').value = ''; $('#c-b').dataset.pos = ''; updThumbs(); $('#c-f').focus(); toast('Karte hinzugefügt'); }
     refreshTagTree(); save();
     if(view.name === 'study' && sess?.card && (!sess.decks.includes(sess.card.deck) || !matchesFilter(sess.card, S.filter))) nextCard(); else render();
   },
-  cardDel: el => { if(!confirm('Diese Karte löschen?')) return; delete S.cards[el.dataset.id]; refreshTagTree(); save(); dlg.close();
+  cardDel: el => { if(!confirm('Diese Karte löschen?')) return; tomb(el.dataset.id); delete S.cards[el.dataset.id]; refreshTagTree(); save(); dlg.close();
     if(view.name === 'study') nextCard(); else render(); },
   cardReset: el => { if(!confirm('Lernfortschritt dieser Karte zurücksetzen? Sie wird wieder zur neuen Karte.')) return;
     resetCard(S.cards[el.dataset.id]); save(); dlg.close(); if(view.name === 'study') nextCard(); else render(); },
@@ -1377,15 +1687,22 @@ const A = {
     st.theme = $('#s-theme').value; applyTheme();
     st.prio.aktiv = $('#s-pa').checked; st.prio.intervall = clamp(+$('#s-pi').value/100, 0, 1);
     for(const w of WICHTIGKEITEN) st.prio.gewichte[w] = clamp(parseFloat($('#s-pw-' + w).value) || 1, 0.5, 10);
-    save(); render(); toast('Gespeichert');
+    S.settingsM = Date.now(); save(); render(); toast('Gespeichert');
   },
   backup: async () => { S.lastBackup = Date.now(); save();
     let media = {};
     try{ if(mediaURL.size) toast('Backup mit Bildern wird erstellt …'); for(const [k,v] of await mediaAll()) media[k] = {t: v.t, d: b64(v.b)}; }catch(e){}
     download(`lernkarten-backup-${dayKey(Date.now())}.json`, JSON.stringify({...S, media}), 'application/json'); },
   restore: () => { $('#jsonFile').value = ''; $('#jsonFile').click(); },
-  wipe: async () => { if(!confirm('Wirklich ALLE Stapel, Karten und den Lernfortschritt löschen?')) return;
+  syncNow: async () => { await syncNow(); toast(syncText()); },
+  syncOn: async el => { el.disabled = true;
+    try{ await syncVerbinden($('#y-repo').value, $('#y-token').value); toast(syncText(), 4000); }
+    catch(e){ toast('⚠️ ' + e.message, 5000); el.disabled = false; } },
+  syncOff: () => { if(!confirm('Abgleich auf diesem Gerät beenden? Karten und Lernstand bleiben hier und auf GitHub erhalten.')) return;
+    delete Y.token; clearTimeout(syncTimer); syncFehler = ''; saveSync(); render(); },
+  wipe: async () => { if(!confirm('Wirklich ALLE Stapel, Karten und den Lernfortschritt löschen?' + (syncOn() ? ' Das gilt nur für dieses Gerät: Der Abgleich wird hier beendet, der Stand auf GitHub bleibt.' : ''))) return;
     if(!confirm('Ganz sicher? Das kann nicht rückgängig gemacht werden (außer mit einem Backup).')) return;
+    clearTimeout(syncTimer); Y = {}; try{ localStorage.removeItem(SYNC_KEY); }catch(e){}
     S = defaults(); save(); await mediaClear(); go({name:'home'}); },
 };
 
@@ -1424,12 +1741,24 @@ $('#jsonFile').addEventListener('change', async e => {
   try{
     const d = JSON.parse(await readFileText(f));
     if(!d || typeof d.cards !== 'object' || typeof d.decks !== 'object') throw 0;
-    if(!confirm(`Backup mit ${Object.keys(d.cards).length} Karten laden? Der aktuelle Stand wird ersetzt.`)) return;
+    if(!confirm(`Backup mit ${Object.keys(d.cards).length} Karten laden? Der aktuelle Stand wird ersetzt${syncOn() ? ', auch auf den anderen verbundenen Geräten' : ''}.`)) return;
     const media = d.media; delete d.media;
-    S = hydrate(d);
+    let neu = hydrate(d);
+    if(Y.geraet){ // Backup gilt als neuester Stand; Statistik bleibt, sonst würde sie doppelt gezählt
+      const now = Date.now(); neu.alias = {...neu.alias, ...S.alias};
+      neu = applyAlias(neu, neu.alias);
+      for(const c of Object.values(neu.cards)) c.cm = c.pm = now;
+      for(const x of Object.values(neu.decks)) x.m = now;
+      neu.geloescht = {...S.geloescht, ...neu.geloescht};
+      for(const id of [...Object.keys(S.cards), ...Object.keys(S.decks)]) neu.geloescht[id] = now;
+      for(const id of [...Object.keys(neu.cards), ...Object.keys(neu.decks)]) delete neu.geloescht[id];
+      neu.days = S.days; neu.xp = S.xp; neu.settingsM = now;
+    }
+    S = neu;
     save(); applyTheme();
     if(media && Object.keys(media).length){ await mediaClear();
-      await tx('readwrite', s => { for(const [k,v] of Object.entries(media)) s.put({t: v.t, b: unb64(v.d)}, k); }); await mediaInit(); }
+      await tx('readwrite', s => { for(const [k,v] of Object.entries(media)) s.put({t: v.t, b: unb64(v.d)}, k); }); await mediaInit();
+      if(syncOn()){ Y.bilderNeu = Object.fromEntries(Object.keys(media).map(k => [k.toLowerCase(), uid()])); saveSync(); } }
     go({name:'home'}); toast('Backup geladen');
   }catch(err){ toast('Keine gültige Backup-Datei'); }
 });
@@ -1444,8 +1773,13 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden && vie
 
 function applyTheme(){ const t = S.settings.theme; if(t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
 
-load(); applyTheme(); render();
-mediaInit().then(() => { if(mediaURL.size) render(); });
+load();
+const medienBereit = mediaInit();
+applyTheme(); render();
+medienBereit.then(() => { if(mediaURL.size && !dialogOffen()) render(); syncNow(); });
+addEventListener('online', () => syncNow());
+document.addEventListener('visibilitychange', () => { if(!document.hidden || Y.dirty) syncNow(); });
+setInterval(() => { if(!document.hidden) syncNow(); }, 2*MIN);
 if(navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
