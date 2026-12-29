@@ -63,7 +63,11 @@ h3{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transf
 
 /* Player */
 .player{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
-.lvl-badge{width:68px;height:68px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:26px;line-height:1}
+.lvl-badge{border:0;padding:0;font-family:inherit;cursor:pointer;width:68px;height:68px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:26px;line-height:1}
+.reise h2{margin:0 0 10px}.reise.zu{opacity:.7}
+.reise ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.reise li{display:flex;gap:12px;padding:4px 8px;border-radius:12px}.reise li.hier{background:var(--surface2)}
+.reise .sym{font-size:26px;line-height:1.3;flex:none;width:34px;text-align:center}
 .lvl-badge small{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;opacity:.85;text-align:center}
 .xpbar{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:8px 0 6px}
 .xpbar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
@@ -516,16 +520,71 @@ const LEVELS = [
   {n:'Neu', c:'var(--l0)'}, {n:'Am Lernen', c:'var(--l1)'}, {n:'Frisch', c:'var(--l2)'},
   {n:'Sicher', c:'var(--l3)'}, {n:'Gefestigt', c:'var(--l4)'}, {n:'Gemeistert', c:'var(--l5)'}
 ];
-const TITLES = ['Keimling 🌱','Sprössling 🌿','Knospe 🌷','Blüte 🌸','Bäumchen 🌳','Wald 🌲','Hügel ⛰️','Gipfel 🏔️','Stern ⭐','Komet ☄️','Galaxie 🌌','Universum 🪐',
-  // aus dem Lernstoff: Feld und Labor, Gesteine, Erdzeitalter, Alpen
-  'Fingerprobe 🤏','Handstück 🪨','Rammsonde 🔨','Inklinometer 📐','Kernbohrung 🔩','Extensometer 📏','Ortsbrust ⛏️','Tunneldurchschlag 🚇',
-  'Opalinuston 🐚','Nagelfluh 🧩','Radiolarit 🔬','Hauptdolomit 🏛️','Serpentinit 🐍','Aaregranit 💠','Granat ♦️','Erzberg ⚒️',
-  'Silur 🦂','Devon 🐟','Trias 🦎','Dogger 🐙','Kreide 🦖','Eozän 🐎','Miozän 🦈',
-  'Kaiserstuhl 🌋','Faltenjura 🪗','Penninischer Ozean 🌊','Deckenstapel 🥞','Säntis 🚠','Mythen 🗻','Alpenbildung 🌍',
-  'Grundstein 🧱','Fundament 🏗️','Haus 🏠','Brücke 🌉','Burg 🏰','Stadion 🏟️','Turm 🗼','Skyline 🏙️',
-  'Fuchs 🦊','Eule 🦉','Delfin 🐬','Adler 🦅','Löwe 🦁','Einhorn 🦄','Drache 🐉','Phönix 🔥',
-  'Bronze 🥉','Silber 🥈','Gold 🥇','Pokal 🏆','Diamant 💎','Krone 👑',
-  'Rakete 🚀','Mond 🌙','Sonne ☀️','Supernova 💥','Unendlichkeit ♾️','Legende 🌟'];
+/* ---------- Die Reise: Level als fortlaufende Geschichte ----------
+   Ein Eintrag je Level: [Titel, Symbol, Satz der Geschichte].
+   Weiterschreiben: neues Kapitel UNTEN anhängen. Bestehende Level nicht umsortieren,
+   sonst verlieren schon erreichte Level ihren Titel. */
+const REISE = [
+  {kapitel: 'Vom Samen zum Wald', level: [
+    ['Keimling', '🌱', 'Ein Samen fällt in die Erde und treibt aus.'],
+    ['Sprössling', '🌿', 'Die ersten Blätter strecken sich zum Licht.'],
+    ['Knospe', '🌷', 'Etwas Neues wächst heran, noch gut verpackt.'],
+    ['Blüte', '🌸', 'Die Knospe öffnet sich.'],
+    ['Bäumchen', '🌳', 'Der Stamm wird fest, die Wurzeln greifen tiefer.'],
+    ['Wald', '🌲', 'Aus einem Samen ist ein ganzer Wald geworden. Ein Pfad führt hindurch.']]},
+  {kapitel: 'Hinauf zu den Sternen', level: [
+    ['Hügel', '⛰️', 'Der Pfad verlässt den Wald und steigt an.'],
+    ['Gipfel', '🏔️', 'Du stehst ganz oben. Langsam wird es Nacht.'],
+    ['Stern', '⭐', 'Über dem Gipfel leuchtet der erste Stern auf.'],
+    ['Komet', '☄️', 'Ein Komet zieht vorbei, älter als jeder Berg.'],
+    ['Galaxie', '🌌', 'Die Milchstraße spannt sich über die Alpen.'],
+    ['Universum', '🪐', 'Wie alt ist eigentlich der Fels unter deinen Füßen? Mit dieser Frage beginnt die Reise zurück.']]},
+  {kapitel: 'Reise in die Urzeit', level: [
+    ['Ordovizium', '🌋', 'Du landest vor rund 450 Millionen Jahren. Vulkane liefern das Gestein für den Blasseneck-Porphyroid.'],
+    ['Silur', '🦂', 'Die Vulkane sind still. Am Meeresgrund entsteht Kieselschiefer.'],
+    ['Devon', '🐟', 'Das Meer wird flach und warm, Kalk lagert sich ab. Aus ihm wird später der Steirische Erzberg.'],
+    ['Karbon', '🌴', 'Kontinente stoßen zusammen und falten den Meeresboden zum Variszischen Gebirge.'],
+    ['Aaregranit', '💠', 'Tief unter diesem Gebirge erstarrt Magma zu Granit.'],
+    ['Verrucano', '🏜️', 'Im Perm zerfällt das Gebirge. Sein roter Schutt füllt die Senken. Merk ihn dir, er taucht wieder auf.']]},
+  {kapitel: 'Ein Ozean entsteht', level: [
+    ['Buntsandstein', '🏖️', 'Die Trias beginnt. Flüsse breiten Sand über das eingeebnete Land.'],
+    ['Muschelkalk', '🐚', 'Das Meer kehrt zurück und überflutet den Sand.'],
+    ['Hauptdolomit', '🏛️', 'In weiten, flachen Lagunen wächst Schicht um Schicht.'],
+    ['Dachsteinkalk', '🪸', 'Weiter draußen gedeihen Riffe. Später werden daraus Gipfel der Kalkalpen.'],
+    ['Opalinuston', '🦑', 'Im Jura sinkt der Meeresboden ab, dunkler Ton deckt ihn zu.'],
+    ['Penninischer Ozean', '🌊', 'Dann reißt die Kruste auf. Zwischen Europa und Adria öffnet sich ein Ozean.'],
+    ['Serpentinit', '🐍', 'Am Ozeanboden trifft Mantelgestein auf Wasser und wird zu Serpentinit.'],
+    ['Radiolarit', '🔬', 'Darauf rieseln winzige Kieselskelette in die Tiefsee.']]},
+  {kapitel: 'Die Alpen wachsen', level: [
+    ['Schrattenkalk', '🦪', 'In der Kreide wächst am Nordrand noch ruhig Kalk. Im Süden beginnt schon die Bewegung.'],
+    ['Granat', '♦️', 'Dort geraten Gesteine in große Tiefe. Unter Druck und Hitze wachsen Granate.'],
+    ['Flysch', '🌀', 'Der Ozean schließt sich. Trübeströme schütten Sand und Schlamm in die letzten Becken.'],
+    ['Kollision', '💥', 'Der Ozean ist verschwunden, Europa und Adria stoßen zusammen.'],
+    ['Tonalit', '🌡️', 'Entlang der Periadriatischen Naht steigt Magma auf und erstarrt.'],
+    ['Nagelfluh', '🧩', 'Das junge Gebirge hebt sich. Flüsse tragen sein Geröll ins Molassebecken.'],
+    ['Deckenstapel', '🥞', 'Bei Glarus schiebt sich der alte rote Verrucano über den viel jüngeren Flysch.'],
+    ['Kaiserstuhl', '🔥', 'Weiter nördlich ist der Oberrheingraben eingebrochen. In ihm bricht ein Vulkan aus.'],
+    ['Faltenjura', '🪗', 'Der Alpenschub erreicht das Vorland und faltet den Jura auf weichem Salz und Anhydrit.'],
+    ['Säntis', '🚠', 'Wasser und Eis formen die Gipfel, wie du sie kennst. Du bist zurück in der Gegenwart.']]},
+  {kapitel: 'Spurensuche im Gelände', level: [
+    ['Handstück', '🪨', 'Du hebst einen Stein auf. Jetzt kennst du seine Geschichte.'],
+    ['Trennfläche', '🧭', 'Im Fels daneben misst du Fallrichtung und Fallwinkel. Hier soll ein Tunnel entstehen.'],
+    ['Fingerprobe', '🤏', 'Vor dem Fels liegt Lockergestein. Deine Finger verraten: Schluff oder Ton?'],
+    ['Rammsonde', '🔨', 'Schlag um Schlag zeigt sich, wie fest der Boden in der Tiefe ist.'],
+    ['Kernbohrung', '🔩', 'Die Sonde kommt nicht weiter, also wird gebohrt. Der erste Bohrkern kommt ans Licht.'],
+    ['Druckversuch', '🗜️', 'Im Labor muss der Kern zeigen, wie viel er aushält.'],
+    ['Baugrundmodell', '🗺️', 'Alle Funde ergeben ein Bild vom Inneren des Berges. Der Bau kann beginnen.']]},
+  {kapitel: 'Durch den Berg', level: [
+    ['Vortrieb', '⛏️', 'Die ersten Meter Tunnel sind geschafft.'],
+    ['Ortsbrust', '🔦', 'Nach jedem Abschlag dokumentierst du das frische Gestein.'],
+    ['Extensometer', '📏', 'Der Berg reagiert. Stangen im Bohrloch messen, wie weit er sich bewegt.'],
+    ['Inklinometer', '📐', 'Auch der Hang darüber wird überwacht, Neigung für Neigung.'],
+    ['Konvergenz', '↔️', 'Die Tunnelwände rücken langsam zusammen, die Messkurve steigt.'],
+    ['Warnstufe', '🚨', 'Ein Grenzwert ist erreicht. Dein Messprogramm schlägt an, die Gegenmaßnahmen greifen.'],
+    ['Tunneldurchschlag', '🎉', 'Der Berg beruhigt sich, die letzte Wand fällt. Auf der anderen Seite wartet ein neues Kapitel.']]},
+];
+const STATIONEN = REISE.flatMap((k, i) => k.level.map(([name, symbol, text]) => ({name, symbol, text, kapitel: k.kapitel, nr: i + 1})));
+const station = L => STATIONEN[Math.min(L, STATIONEN.length) - 1];
 
 const defaults = () => ({
   version:2, decks:{}, cards:{}, days:{}, xp:0, seq:0, lastBackup:0, tagTree:[], geloescht:{}, alias:{}, settingsM:0,
@@ -988,7 +1047,7 @@ function cardLevel(c){
 /* =========================================================
    Spieler-Level, XP, Serie
    ========================================================= */
-function playerLevel(xp){ let L = 1, need = 100; while(xp >= need){ xp -= need; L++; need = 60 + 40*L; } return {L, cur: xp, need, title: TITLES[Math.min(L-1, TITLES.length-1)]}; }
+function playerLevel(xp){ let L = 1, need = 100; while(xp >= need){ xp -= need; L++; need = 60 + 40*L; } return {L, cur: xp, need, title: `${station(L).name} ${station(L).symbol}`}; }
 function calcStreak(){
   let k = dayKey(Date.now()), n = 0;
   if(!(S.days[k]?.rev > 0)) k = addDays(k, -1);
@@ -1098,7 +1157,7 @@ function answer(g){
   }
   save();
   const after = playerLevel(S.xp);
-  if(after.L > before) setTimeout(() => toast(`🎉 Level ${after.L} erreicht: ${after.title}!`, 3500), 50);
+  if(after.L > before) setTimeout(() => toast(`🎉 Level ${after.L}: ${after.title}${after.L <= STATIONEN.length ? ' – ' + station(after.L).text : ''}`, 7000), 50);
   nextCard();
 }
 function undo(){
@@ -1141,7 +1200,7 @@ function countsHtml(k, cur){
 function go(v){ view = v; render(); window.scrollTo(0, 0); }
 
 function render(){
-  const v = {home: vHome, deck: vDeck, study: vStudy, browse: vBrowse, stats: vStats, settings: vSettings}[view.name] || vHome;
+  const v = {home: vHome, deck: vDeck, study: vStudy, browse: vBrowse, stats: vStats, settings: vSettings, reise: vReise}[view.name] || vHome;
   app.innerHTML = v();
   if(view.name === 'browse') renderBrowseList();
 }
@@ -1158,10 +1217,10 @@ function vHome(){
       <button class="icon" data-a="stats" aria-label="Statistik">📊</button>
       <button class="icon" data-a="settings" aria-label="Einstellungen">⚙️</button></header>
     <section class="panel player">
-      <div class="lvl-badge"><div><small>LEVEL</small>${pl.L}</div></div>
+      <button class="lvl-badge" data-a="reise" aria-label="Level ${pl.L}, Deine Reise öffnen"><div><small>LEVEL</small>${pl.L}</div></button>
       <div><div class="row"><b>${pl.title}</b><span class="spacer"></span><span class="muted small">${pl.cur} / ${pl.need} XP</span></div>
         <div class="xpbar"><i style="width:${pl.cur/pl.need*100}%"></i></div>
-        <div class="chips"><span class="chip">🔥 ${streak} ${streak === 1 ? 'Tag' : 'Tage'} Serie</span>
+        <div class="chips"><button class="chip syncchip" data-a="reise">📖 Deine Reise</button><span class="chip">🔥 ${streak} ${streak === 1 ? 'Tag' : 'Tage'} Serie</span>
           <span class="chip">✅ Heute ${td?.rev || 0} Karten</span>
           <span class="chip">⏱️ ${Math.round((td?.secs || 0)/60)} Min</span>
           ${syncOn() ? `<button class="chip syncchip" data-a="syncNow">☁️ <span class="syncstat">${esc(syncText())}</span></button>` : ''}</div></div>
@@ -1268,6 +1327,19 @@ function renderBrowseList(){
     : '<p class="muted">Keine Karten gefunden.</p>';
 }
 
+function vReise(){
+  const pl = playerLevel(S.xp); let n = 0;
+  return `<div class="wrap">
+    <header class="top"><button class="icon" data-a="home" aria-label="Zurück">←</button><h1>Deine Reise</h1></header>
+    ${REISE.map((k, i) => { const von = n + 1; n += k.level.length;
+      if(von > pl.L + 1) return `<section class="panel reise zu"><h3>Kapitel ${i + 1} · Level ${von}–${n}</h3><p class="muted" style="margin:0">🔒 ${esc(k.kapitel)}</p></section>`;
+      return `<section class="panel reise"><h3>Kapitel ${i + 1} · Level ${von}–${n}</h3><h2>${esc(k.kapitel)}</h2>
+        <ol>${k.level.map(([name, symbol, text], j) => { const L = von + j;
+          return L <= pl.L ? `<li class="${L === pl.L ? 'hier' : ''}"><span class="sym">${symbol}</span><div><b>${L}. ${esc(name)}</b><div class="small">${esc(text)}</div></div></li>`
+            : L === pl.L + 1 ? `<li class="muted"><span class="sym">🔒</span><div><b>${L}. ???</b><div class="small">Noch ${pl.need - pl.cur} XP, dann geht es weiter</div></div></li>` : ''; }).join('')}</ol></section>`; }).join('')}
+    <p class="small muted" style="text-align:center">${pl.L > STATIONEN.length ? `Du bist Level ${pl.L}. ` : ''}Fortsetzung folgt …</p>
+  </div>`;
+}
 function vStats(){
   const now = Date.now(), today = dayKey(now), all = Object.values(S.cards), L = levelDist(all);
   // Heatmap der letzten 20 Wochen (Spalten = Wochen, Mo–So)
@@ -1629,6 +1701,7 @@ const A = {
   home: () => go({name:'home'}),
   back: () => go(view.id ? {name:'deck', id: view.id} : {name:'home'}),
   deck: el => go({name:'deck', id: el.dataset.id}),
+  reise: () => go({name:'reise'}),
   stats: () => go({name:'stats'}),
   settings: () => go({name:'settings'}),
   browse: el => go({name:'browse', id: el.dataset.id, q: ''}),
